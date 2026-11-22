@@ -217,7 +217,7 @@ El text de «La idea clau» de totes les escenes passa de la tipografia de títo
 
 ## 16. Segona versió local del pilot de Watt del 14-11-2026
 
-La prova local a `prototips/watt-pilot/` incorpora el model de Blender més detallat, les vistes muntada i explotada renderitzades de nou i quatre conjunts seleccionables. Blender genera capes independents que permeten destacar nítidament la caldera, el cilindre i pistó, el condensador, o el balancí i bomba, mentre la resta de la imatge s'atenua. Una fitxa breu n'explica la funció i, al mòbil, un acostament mostra la peça ampliada. També es mantenen el detall del condensador i el vaivé de vint fotogrames, sense dependència de WebGL. És una reconstrucció didàctica per revisar abans d'integrar-la a `vapor.html`; no és un plànol històric exacte.
+La prova local a `prototips/watt-pilot/` incorpora el model de Blender més detallat, les vistes muntada i explotada renderitzades de nou i quatre conjunts seleccionables. Blender genera capes independents que permeten destacar nítidament la caldera, el cilindre i pistó, el condensador, o el balancí i bomba, mentre la resta de la imatge s'atenua. Una fitxa breu n'explica la funció i, al mòbil, un acostament mostra la peça ampliada. També es mantenen el detall del condensador i el vaivé de vint fotogrames, sense dependència de WebGL. És una reconstrucció didàctica per revisar abans d'integrar-la a `vapor.html`; no és un plànol històric exacte. El visor 3D de l'apartat 17 va substituir aquesta prova, i la carpeta es va esborrar el 22-11-2026 (les imatges es poden regenerar amb `assets/blender/watt_3d.py`).
 
 ## 17. Models 3D Blender 5.3 i finestra emergent «3D» del 14-11-2026
 
