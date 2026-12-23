@@ -1,0 +1,125 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later AND CC-BY-NC-SA-4.0 -->
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4ecd9">
+  <meta name="description" content="Videoteca verificada de màquines tèxtils reals, demostracions de museus, blogs tècnics i fonts històriques sobre la filadora, la llançadora volant, la Spinning Jenny, la Water Frame, la mula i el teler mecànic.">
+  <title>Videoteca i referents visuals del tèxtil · La Revolució Industrial</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="estil.css">
+</head>
+<body>
+  <header class="cap">
+    <div class="cap-esq">
+      <a class="marca" href="../index.html" title="Torna a la portada de La Revolució Industrial">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3.2"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+        </svg>
+        <span>La Revolució Industrial</span>
+      </a>
+      <div class="titol-bloc">
+        <h1>Videoteca i referents visuals del tèxtil</h1>
+        <p>Màquines reals en funcionament, demostracions de museus, blogs de conservadors i fonts tècniques verificades</p>
+      </div>
+    </div>
+    <div class="cap-dreta">
+      <span class="resum-xip verificat amaga-mobil" title="Tots els vídeos s’han revisat fotograma a fotograma per descartar contingut generat amb IA">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+        <span>100 % real · sense IA</span>
+      </span>
+      <span class="resum-xip" id="resum-totals">69 vídeos · 32 webs i fonts</span>
+      <a class="enllac-atles" href="../textil.html">
+        <span>Capítol del cotó</span>
+        <span aria-hidden="true">→</span>
+      </a>
+    </div>
+  </header>
+
+  <div class="eines-barra">
+    <div class="eines-inner">
+      <nav class="pestanyes" id="pestanyes" aria-label="Filtra per màquina o secció"></nav>
+      <div class="filtres-fila">
+        <div class="cerca-caixa">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="M20 20l-3.5-3.5"/>
+          </svg>
+          <input type="search" id="input-cerca" placeholder="Cerca màquina, peça o museu (corrons, garrot, MNACTEC…)" aria-label="Cerca dins la recopilació">
+          <button type="button" class="cerca-net" id="btn-neteja-cerca" hidden aria-label="Esborra la cerca">×</button>
+        </div>
+        <div class="filtres-xips">
+          <button type="button" class="xip-filtre estrella" id="btn-destacats" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><polygon points="12,2 15.1,8.3 22,9.3 17,14.1 18.2,21 12,17.7 5.8,21 7,14.1 2,9.3 8.9,8.3"/></svg>
+            <span>Imprescindibles</span>
+          </button>
+          <select class="select-filtre" id="sel-idioma" aria-label="Filtra per idioma">
+            <option value="tots">Tots els idiomes</option>
+            <option value="ca">Català</option>
+            <option value="es">Castellà</option>
+            <option value="en">Anglès</option>
+            <option value="altres">Alemany / sense locució</option>
+          </select>
+          <select class="select-filtre" id="sel-tipus" aria-label="Filtra per procedència">
+            <option value="tots">Totes les fonts</option>
+            <option value="museu">Museus oficials</option>
+            <option value="taller">Màquines i tallers reals</option>
+            <option value="doc">Documentals i animació 3D</option>
+          </select>
+        </div>
+        <span class="comptador-viu" id="comptador-viu" aria-live="polite"></span>
+      </div>
+    </div>
+  </div>
+
+  <main class="contingut">
+    <details class="nota-criteris">
+      <summary>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#4e7d34" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>
+        <span>Criteri de curadoria i verificació mecànica</span>
+        <span class="desplega-ind">Mostra els detalls ▾</span>
+      </summary>
+      <p>Cada recurs d’aquesta recopilació s’ha verificat individualment (disponibilitat real, procedència institucional i inspecció de fotogrames interiors). Només s’hi inclouen exemplars conservats en museus industrials (MNACTEC de Terrassa, Science and Industry Museum de Manchester, LVR Textilfabrik Cromford, Quarry Bank Mill, Queen Street Mill, Boott Cotton Mills de Lowell, Monticello, Museu del Ter, Colònia Vidal i Toyota Commemorative Museum), rèpliques funcionals operades per artesans especialistes i documentals o esquemes cinemàtics rigorosos. Se n’han exclòs expressament tots els vídeos curts i narracions automatitzades generats amb IA —on els fils, les politges i les llançadores no responen a cap mecànica real—, així com treballs escolars de diapositives i telers moderns sense llançadora. En cada targeta pots prémer <strong>3 fotogrames</strong> per desplegar tres imatges interiors nítides del vídeo abans d’obrir-lo.</p>
+    </details>
+
+    <div id="llistat-seccions"></div>
+
+    <div class="estat-buit" id="estat-buit" hidden>
+      <p><strong>Cap recurs no coincideix amb els filtres actuals.</strong></p>
+      <button type="button" id="btn-reinicia">Mostra tota la recopilació</button>
+    </div>
+  </main>
+
+  <div class="modal-video" id="modal-video" role="dialog" aria-modal="true" aria-labelledby="modal-titol" hidden>
+    <div class="modal-caixa">
+      <div class="modal-cap">
+        <strong id="modal-titol">Vista prèvia</strong>
+        <div class="modal-accions">
+          <a class="modal-btn" id="modal-yt-link" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer">Obre a YouTube ↗</a>
+          <button type="button" class="modal-btn tanca" id="modal-tanca">Tanca ×</button>
+        </div>
+      </div>
+      <div class="modal-marc" id="modal-marc"></div>
+      <p class="modal-info" id="modal-resum"></p>
+    </div>
+  </div>
+
+  <footer class="felip-app-footer">
+    <a class="felip-license-image-link" href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ca" target="_blank" rel="noopener noreferrer" aria-label="Llicència Creative Commons BY-NC-SA 4.0">
+      <img class="felip-license-image" src="../assets/CC_BY-NC-SA.png" alt="Creative Commons BY-NC-SA">
+    </a>
+    <div class="felip-footer-text">
+      <p>Aplicació creada per <a href="https://ja.cat/felipsarroca" target="_blank" rel="noopener noreferrer">Felip Sarroca</a> amb assistència de la IA</p>
+      <p>Codi: <a href="https://github.com/felipsarroca/web/blob/main/RevolucioIndustrial/LICENSE" target="_blank" rel="noopener noreferrer">AGPLv3</a> · Continguts: <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ca" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a> · © 2026 · <a href="https://github.com/felipsarroca/web/issues/new?template=revolucio-industrial.yml" target="_blank" rel="noopener noreferrer">Suggeriments i errors</a></p>
+    </div>
+  </footer>
+
+  <script src="dades.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
