@@ -271,3 +271,5 @@ Verificat a 1366 × 768, 1920 × 1080, 125 % i mòbil, i amb `verifica_visual.py
 
 - **Videoteca del tèxtil (23-12-2026).** Menú il·lustrat per màquina, cerca per paraules, filtres i desats locals. Les fitxes separen els fotogrames de YouTube de les recreacions del menú. El visor conserva la selecció en passar d’un vídeo al següent.
 - **Accés des del cotó (23-12-2026).** «Videoteca» obre tot el recull i «Vídeos reals» obre la selecció de la màquina activa en una pestanya nova per conservar el punt de l’animació. Al mòbil, l’accés general és al costat del títol.
+
+- **Videoteca general (23-12-2026).** «Videoteca» obre els recursos del capítol actiu i «Tot el recull» els reuneix. Cada escena dels tres primers capítols enllaça la seva selecció. Les etiquetes distingeixen les filmacions de peces conservades, les maquetes, les comparacions i les animacions. A Rotherham es mostren arades comparables, sense atribuir-les a Foljambe.

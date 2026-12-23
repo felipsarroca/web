@@ -20,25 +20,31 @@ const icon = name => '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+pat
 document.querySelectorAll('[data-icon]').forEach(n => n.innerHTML=icon(n.dataset.icon));
 const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
-const lang = {ca:'Català',es:'Castellà',en:'Anglès',ambient:'Sense locució',de:'Alemany',ja:'Japonès',fr:'Francès'};
+const lang = {ca:'Català',es:'Castellà',en:'Anglès',ambient:'Sense locució',de:'Alemany',ja:'Japonès',fr:'Francès',vis:'Visual'};
 const types={museu:'Museu',taller:'Taller',doc:'Documental / animació'};
 const art={roda:'roda-fus',teler:'cartwright',conjunt:'watt'};
-const image = id => '../img/illustration-'+(art[id]||id)+'.webp';
+const image = id => id==='norfolk'?'norfolk.svg': '../img/illustration-'+(art[id]||id)+'.webp';
+const chapters={camp:'El camp',vapor:'El vapor',textil:'El cotó'};
+const home='https://felipsarroca.github.io/web/RevolucioIndustrial/';
 const sections = new Map(D.seccions.map(s=>[s.id,s]));
+const chapterOf=id=>sections.get(id)?.capitol||'textil';
+const inTab=(v,id)=>sections.has(id)?v.seccio===id:!Object.hasOwn(chapters,id)||chapterOf(v.seccio)===id;
+const formats={zyoSvaPjcuc:'Imatge real i 3D',worKmsWZqYE:'Animació 3D','Di-3zUduMAg':'Esquema',dOA5op2dAkg:'Animació',toV9uIDIJMs:'Documental animat'};
 const videos=D.videos.map(v=>{
  const sec=sections.get(v.seccio);
- return {...v,key:v.id,seconds:v.durada.split(':').reduce((n,k)=>n*60+Number(k),0),
-   text:norm([v.titol,v.canal,v.resum,...v.peces,sec.nom,sec.titol,v.any,lang[v.idioma],types[v.tipus]].join(' '))};
+ const format=v.format||formats[v.id]||types[v.tipus];
+ return {...v,format,key:v.id,seconds:v.durada.split(':').reduce((n,k)=>n*60+Number(k),0),
+   text:norm([v.titol,v.canal,v.resum,...v.peces,sec.nom,sec.titol,chapters[chapterOf(v.seccio)],format,v.any,lang[v.idioma],types[v.tipus]].join(' '))};
 });
 const webs=D.websGrups.flatMap(g=>g.items.map(w=>({...w,key:w.url,grup:g.titol,idioma:w.idioma.toLowerCase(),
- text:norm([w.titol,w.font,w.resum,w.domini,g.titol].join(' '))})));
+ text:norm([w.titol,w.font,w.resum,w.domini,g.titol,chapters[chapterOf(w.seccio)]].join(' '))})));
 const key='ri-videoteca-desats';
 const all=new Set([...videos,...webs].map(v=>v.key));
 let saved=new Set();
 try {saved=new Set(JSON.parse(localStorage.getItem(key)||'[]').filter(k=>all.has(k)))} catch {}
 const menu=[
  ['tots','Tot el recull','grid'],['webs','Webs i museus','globe'],['desats','Desats','save'],
- ...D.seccions.map(s=>[s.id,s.nom])
+ ...Object.entries(chapters), ...D.seccions.map(s=>[s.id,s.nom])
 ];
 const search=$('#input-cerca'), mobile=$('#mobile'), language=$('#sel-idioma'), type=$('#sel-tipus'),
  lengthFilter=$('#durada'), sort=$('#ordre'), stars=$('#btn-destacats'), list=$('#llistat-seccions'), modal=$('#modal-video');
@@ -47,12 +53,23 @@ function count(id){
  if(id==='desats')return saved.size;
  if(id==='tots')return all.size;
  if(id==='webs')return webs.length;
- return videos.filter(v=>v.seccio===id).length;
+ return videos.filter(v=>inTab(v,id)).length;
 }
-$('#pestanyes').innerHTML=menu.map(([id,label,glyph],i)=>
- (i===3?'<h2>Màquines i processos</h2>':'')+
- `<button data-pestanya="${id}">${glyph?icon(glyph):`<img alt="" src="${image(id)}">`}${label}<small>${count(id)}</small></button>`).join('');
-mobile.innerHTML=menu.map(([id,label])=>`<option value="${id}">${label}</option>`).join('');
+function navItem([id,label,glyph]){
+ const fig=glyph?icon(glyph):`<img alt="" src="${image(id)}">`;
+ return `<button data-pestanya="${id}">${fig}${label}<small>${count(id)}</small></button>`;
+}
+const basic=menu.slice(0,3);
+$('#pestanyes').innerHTML=basic.map(navItem).join('')+'<h2>Capítols</h2>';
+mobile.innerHTML=basic.map(([id,label])=>`<option value="${id}">${label}</option>`).join('');
+for(const [id,label] of Object.entries(chapters)){
+ const group=D.seccions.filter(s=>chapterOf(s.id)===id);
+ $('#pestanyes').insertAdjacentHTML('beforeend',`<div class="chapter" data-chapter="${id}">
+  <button class="chapter-head" data-pestanya="${id}" aria-controls="group-${id}">${label}<small>${count(id)}</small>${icon('right')}</button>
+  <div id="group-${id}">${group.map(s=>navItem([s.id,s.nom])).join('')}</div>
+ </div>`);
+ mobile.insertAdjacentHTML('beforeend',`<optgroup label="${label}"><option value="${id}">${label} · Tot</option>${group.map(s=>`<option value="${s.id}">${s.nom}</option>`).join('')}</optgroup>`);
+}
 language.innerHTML='<option value="">Idioma</option>'+Object.entries(lang).map(([id,l])=>`<option value="${id}">${l}</option>`).join('');
 const yt=v=>'https://www.youtube.com/watch?v='+encodeURIComponent(v.id);
 const thumb=(v,i='hqdefault')=>'https://i.ytimg.com/vi/'+encodeURIComponent(v.id)+'/'+i+'.jpg';
@@ -64,6 +81,7 @@ function card(v,i){
  const title=esc(v.titol.trim());
  return `<article class="card" data-vid="${v.id}">
  <div class="picture">
+ <span class="format">${esc(v.format)}</span>
  <button class="poster" data-play="${i}" aria-label="Reprodueix · ${title}">
  <img src="${thumb(v)}" alt="" loading="${i<4?'eager':'lazy'}" decoding="async">
  <span class="play">${icon('play')}</span><span class="time">${v.durada}</span></button>
@@ -88,7 +106,7 @@ function reset(){
 function change(id,write=true){
  $('#options').setAttribute('aria-expanded','false');
  tab=menu.some(m=>m[0]===id)?id:'tots';
- const available=tab==='webs'?webs:sections.has(tab)?videos.filter(v=>v.seccio===tab):[...videos,...webs];
+ const available=(tab==='webs'?webs:[...videos,...webs]).filter(v=>inTab(v,tab));
  const languages=new Set(available.map(v=>v.idioma));
  for(const opt of language.options)opt.hidden=!!opt.value&&!languages.has(opt.value);
  if(!languages.has(language.value))language.value='';
@@ -103,7 +121,7 @@ function paint(){
  const words=norm(search.value).split(' ').filter(Boolean);
  const matches=v=>(!onlySaved||saved.has(v.key))&&(!language.value||v.idioma===language.value)&&words.every(w=>v.text.includes(w));
  const durations={'':()=>true,curt:n=>n<=120,mig:n=>n>120&&n<=300,llarg:n=>n>300};
- current=onlyWeb?[]:videos.filter(v=>(!sec||v.seccio===tab)&&matches(v)&&(!type.value||v.tipus===type.value)&&(!featured||v.destacat)&&durations[lengthFilter.value](v.seconds));
+ current=onlyWeb?[]:videos.filter(v=>inTab(v,tab)&&matches(v)&&(!type.value||v.tipus===type.value)&&(!featured||v.destacat)&&durations[lengthFilter.value](v.seconds));
  const byTitle=(a,b)=>a.titol.localeCompare(b.titol,'ca');
  if(sort.value)current.sort({curts:(a,b)=>a.seconds-b.seconds,nous:(a,b)=>b.any-a.any,az:byTitle}[sort.value]);
  else {
@@ -114,12 +132,21 @@ function paint(){
   }
   current.sort((a,b)=>Number(b.destacat)-Number(a.destacat)||ranks.get(a.id)-ranks.get(b.id));
  }
- const sources=sec||featured||type.value||lengthFilter.value?[]:webs.filter(matches);
+ const sources=featured||type.value||lengthFilter.value?[]:webs.filter(w=>inTab(w,tab)&&matches(w));
  if(sort.value==='az')sources.sort(byTitle);
  mobile.value=tab;
+ const chapter=sec?chapterOf(tab):Object.hasOwn(chapters,tab)?tab:null;
+ for(const nav of document.querySelectorAll('.chapter')){
+  const open=nav.dataset.chapter===chapter;
+  nav.querySelector('div').hidden=!open;
+  nav.querySelector('button').setAttribute('aria-expanded',String(open));
+ }
+ const back=$('.back');
+ back.href=home+(chapter?chapter+'.html':'');
+ back.innerHTML=(chapter?chapters[chapter]:'Portada')+' '+icon('right');
  document.querySelectorAll('[data-pestanya]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pestanya===tab)));
  $('[data-pestanya="desats"] small').textContent=saved.size;
- $('h1').textContent=sec?sec.nom:onlyWeb?'Webs i museus':onlySaved?'Recursos desats':'Videoteca del tèxtil';
+ $('h1').textContent=sec?sec.nom:onlyWeb?'Webs i museus':onlySaved?'Recursos desats':chapter?'Videoteca · '+chapters[chapter]:'Videoteca';
  $('#subtitle').hidden=$('#scene').hidden=!sec;
  if(sec){
   $('#subtitle').textContent=sec.subtitol;
@@ -155,11 +182,11 @@ function openVideo(i,details=false){
  const v=current[i];if(!v)return;
  index=i;preview=details;
  $('#modal-titol').textContent=v.titol;
- $('#modal-resum').textContent=v.canal+' · '+v.any+' · '+types[v.tipus]+' · '+v.idiomaEtiqueta+' · '+v.durada+' — '+v.resum;
+ $('#modal-resum').textContent=v.canal+' · '+v.any+' · '+v.format+' · '+v.idiomaEtiqueta+' · '+v.durada+' — '+v.resum;
  $('#modal-yt-link').href=yt(v);
  $('#pos').textContent=(i+1)+' / '+current.length;
  $('#prev').disabled=i===0;$('#next').disabled=i===current.length-1;
- $('#tags').innerHTML=v.peces.map(p=>'<button data-tag="'+esc(p)+'">'+esc(p)+'</button>').join('')+bookmark(v);
+ $('#tags').innerHTML=(v.instant?`<a id="moment" target="_blank" rel="noopener noreferrer" href="${yt(v)}&amp;t=${v.instant}s">Engranatge · 2:46 ${icon('external')}</a>`:'')+v.peces.map(p=>'<button data-tag="'+esc(p)+'">'+esc(p)+'</button>').join('')+bookmark(v);
  const frame=$('#modal-marc');
  if(details||!canPlay(v)){
   frame.innerHTML='<div class="strip">'+[1,2,3].map(n=>`<img src="${thumb(v,n)}" alt="Fotograma ${n}">`).join('')+'</div>'+
@@ -205,7 +232,7 @@ document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  const d=b.dataset;
- if(d.pestanya){if(d.pestanya==='desats')reset();change(d.pestanya)}
+ if(d.pestanya){if(d.pestanya==='desats')reset();change(d.pestanya===tab&&Object.hasOwn(chapters,tab)?'tots':d.pestanya)}
  if(d.save)toggle(b);
  if(d.play!==undefined)openVideo(+d.play);
  if(d.detail!==undefined)openVideo(+d.detail,true);

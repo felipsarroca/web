@@ -190,3 +190,20 @@ dialog p{margin-top:10px}
  .grid{grid-template-columns:1fr}
 }
 #jump{display:inline;color:var(--rust);text-decoration:underline;text-underline-offset:3px;text-decoration-color:#c89680}
+/* Capítols i procedència de les imatges */
+.chapter-head{font-weight:700;gap:8px;min-height:44px}
+.chapter-head svg{width:15px;transition:transform .15s}
+.chapter-head[aria-expanded=true] svg{transform:rotate(90deg)}
+.chapter-head[aria-expanded=true]{color:var(--rust)}
+.chapter button:has(img){line-height:1.15;min-height:45px;padding-block:2px}
+.chapter img{height:40px;width:42px}
+.chapter+.chapter{border-top:1px solid var(--line)}
+.chapter [id^="group-"]{padding-bottom:5px}
+.chapter small{flex:none}
+.format{position:absolute;top:12px;left:12px;padding:4px 8px;max-width:calc(100% - 68px);font-size:12px;font-weight:700;color:#fff;background:#1f201edb;border-radius:6px;z-index:1;pointer-events:none}
+#tags #moment{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 12px;border-radius:9px;color:#fff;background:var(--rust);font-size:14px;font-weight:600}
+@media(max-height:760px) and (min-width:961px){
+ .chapter-head{min-height:34px}
+ .chapter button:has(img){min-height:36px}
+ .chapter img{height:32px}
+}

@@ -185,12 +185,13 @@
   RI.peu = peu; RI.marca = marca; RI.eines = eines; RI.activaEines = activaEines; RI.ajusta = ajusta;
 
   /* ---------- pàgina de capítol ---------- */
+  const capitolsAmbVideo = new Set(['camp', 'vapor', 'textil']);
   function enllacVideoteca(escena) {
-    if (st.cap.id !== 'textil') return '';
+    if (!capitolsAmbVideo.has(st.cap.id)) return '';
     const seccio = escena?.id === 'cartwright' ? 'teler' : escena?.id;
-    const url = 'https://felipsarroca.github.io/web/RevolucioIndustrial/videoteca/' + (seccio ? '#' + encodeURIComponent(seccio) : '');
+    const url = 'https://felipsarroca.github.io/web/RevolucioIndustrial/videoteca/' + '#' + encodeURIComponent(seccio || st.cap.id);
     const text = escena ? 'Vídeos reals' : 'Videoteca';
-    const titol = (escena ? 'Vídeos reals · ' + escena.nom : 'Videoteca del tèxtil') + ' (s’obre en una pestanya nova)';
+    const titol = (escena ? 'Vídeos reals · ' + escena.nom : 'Videoteca · ' + st.cap.titol) + ' (s’obre en una pestanya nova)';
     return `<a class="enllac-video" href="${url}" target="_blank" rel="noopener" title="${esc(titol)}" aria-label="${esc(titol)}">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg>${text}</a>`;
   }
@@ -280,11 +281,11 @@
     const realHtml = e.laminaMuntada ? RI.laminaHTML(e,'muntada') : '';
     $('#cos').className = 'cos';
     const te3D = VISTES_3D[e.id];
-    const idTextil = cap.id === 'textil';
+    const teVideoteca = capitolsAmbVideo.has(cap.id);
     $('#cos').innerHTML = `
     <section class="escenari" id="escenari">
       <div class="barra">
-        <div class="vistes" id="vistes">${e.laminaMuntada ? '<button type="button" data-capa="_real" aria-pressed="true">Màquina muntada</button><button type="button" data-capa="_exp" aria-pressed="false">Vista explotada</button><button type="button" data-capa="_mov" aria-pressed="false">Moviment</button>' : ''}${idTextil ? '<span class="altres-vistes">' : ''}${te3D ? '<button type="button" class="b-3d" id="b-3d" title="Obre el visor 3D interactiu">3D</button>' : ''}${enllacVideoteca(e)}${idTextil ? '</span>' : ''}</div>
+        <div class="vistes" id="vistes">${e.laminaMuntada ? '<button type="button" data-capa="_real" aria-pressed="true">Màquina muntada</button><button type="button" data-capa="_exp" aria-pressed="false">Vista explotada</button><button type="button" data-capa="_mov" aria-pressed="false">Moviment</button>' : ''}${teVideoteca ? '<span class="altres-vistes">' : ''}${te3D ? '<button type="button" class="b-3d" id="b-3d" title="Obre el visor 3D interactiu">3D</button>' : ''}${enllacVideoteca(e)}${teVideoteca ? '</span>' : ''}</div>
         <div class="capes" id="capes">${e.parts ? '<button type="button" data-capa="_etq" aria-pressed="false" title="Canvia les etiquetes: del pas, totes o cap">Etiquetes</button>' : ''}<button type="button" data-zoom aria-pressed="false" hidden>Zoom ×1,8</button>${(e.capes || []).map(c=>`<button type="button" data-capa="${c.id}" aria-pressed="${!!c.on}">${esc(c.nom)}</button>`).join('')}<button type="button" class="b-amplia" id="b-amplia" aria-pressed="false">Amplia</button></div>
       </div>
       ${e.innovacio ? `<div class="tx-compara"><span><small>Abans</small>${esc(e.innovacio.abans)}</span><b aria-hidden="true">→</b><span><small>Amb aquest invent</small>${esc(e.innovacio.ara)}</span></div>` : ''}

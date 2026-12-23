@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 54">
+ <title>Quatre parcel·les de conreu</title>
+ <defs><pattern id="rows" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M1 0v5" stroke="#584826" stroke-width="1" opacity=".42"/></pattern></defs>
+ <g transform="matrix(.5 .36 -.5 .36 32 4)" stroke="#fffae9" stroke-width="2">
+  <path fill="#d6a53c" d="M0 0h31v31H0z"/><path fill="#8ca353" d="M31 0h31v31H31z"/>
+  <path fill="#568346" d="M0 31h31v31H0z"/><path fill="#c38449" d="M31 31h31v31H31z"/>
+  <path stroke="none" fill="url(#rows)" d="M0 0h62v62H0z"/>
+ </g>
+</svg>

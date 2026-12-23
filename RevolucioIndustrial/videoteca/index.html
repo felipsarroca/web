@@ -5,24 +5,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4ecd9">
-  <meta name="description" content="Videoteca verificada de màquines tèxtils reals, demostracions de museus, blogs tècnics i fonts històriques sobre la filadora, la llançadora volant, la Spinning Jenny, la Water Frame, la mula i el teler mecànic.">
-  <title>Videoteca i referents visuals del tèxtil · La Revolució Industrial</title>
+  <meta name="description" content="Vídeos i fonts històriques sobre la transformació del camp, les màquines de vapor i la mecanització del tèxtil.">
+  <title>Videoteca · La Revolució Industrial</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="estil.css?v=20261223-2">
+  <link rel="stylesheet" href="estil.css?v=20261223-camp-vapor">
 </head>
 <body>
   <header>
     <a class="brand" href="https://felipsarroca.github.io/web/RevolucioIndustrial/"><img src="favicon.svg" width="36" height="36" alt="">La Revolució Industrial</a>
     <div class="search">
       <span data-icon="search"></span>
-      <input id="input-cerca" type="search" aria-label="Cerca per màquina, peça, museu o canal" placeholder="Cerca una màquina, una peça o un museu…">
+      <input id="input-cerca" type="search" aria-label="Cerca per màquina, peça, museu o canal" placeholder="Cerca un invent, una peça o un museu…">
       <button id="btn-neteja-cerca" aria-label="Esborra la cerca" data-icon="x" hidden></button>
       <kbd>/</kbd>
     </div>
-    <a class="back" href="https://felipsarroca.github.io/web/RevolucioIndustrial/textil.html">Capítol del cotó <span data-icon="right"></span></a>
+    <a class="back" href="https://felipsarroca.github.io/web/RevolucioIndustrial/">Portada <span data-icon="right"></span></a>
   </header>
   <div class="layout">
     <aside>
@@ -31,7 +31,7 @@
     </aside>
     <main>
       <div class="heading">
-        <h1>Videoteca del tèxtil</h1>
+        <h1>Videoteca</h1>
         <span id="comptador-viu" aria-live="polite"></span>
         <a id="scene" hidden></a>
       </div>
@@ -78,7 +78,7 @@
     <form method="dialog"><button data-icon="x" aria-label="Tanca"></button></form>
     <h2 id="about">Sobre el recull</h2>
     <p>Hi trobaràs màquines conservades en museus, rèpliques en funcionament, documentals i animacions tècniques. Els imprescindibles són una selecció per començar a observar cada mecanisme.</p>
-    <p>Les il·lustracions del menú són recreacions. Les miniatures i els fotogrames provenen de YouTube. Si un vídeo no admet la reproducció integrada, obre’l a YouTube.</p>
+    <p>Les il·lustracions del menú són recreacions. L’etiqueta «Model posterior» indica que el vídeo serveix per comparar mecanismes. «Visual» indica que es pot seguir observant les imatges, independentment de l’idioma de l’àudio. Les miniatures i els fotogrames provenen de YouTube. Si un vídeo no admet la reproducció integrada, obre’l a YouTube.</p>
     <p>El marcador desa els recursos en aquest navegador. A la fitxa de cada vídeo pots prémer el nom d’una peça per cercar-la a tot el recull.</p>
   </dialog>
   <button id="top" data-icon="up" aria-label="Torna a dalt" hidden></button>
@@ -94,7 +94,8 @@
     </div>
   </footer>
 
-  <script src="dades.js?v=20261223-2"></script>
-  <script src="app.js?v=20261223-2"></script>
+  <script src="dades.js?v=20261223-camp-vapor"></script>
+  <script src="camp-vapor.js?v=20261223-camp-vapor"></script>
+  <script src="app.js?v=20261223-camp-vapor"></script>
 </body>
 </html>

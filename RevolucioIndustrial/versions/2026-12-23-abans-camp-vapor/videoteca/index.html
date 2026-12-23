@@ -1,0 +1,100 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later AND CC-BY-NC-SA-4.0 -->
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4ecd9">
+  <meta name="description" content="Videoteca verificada de màquines tèxtils reals, demostracions de museus, blogs tècnics i fonts històriques sobre la filadora, la llançadora volant, la Spinning Jenny, la Water Frame, la mula i el teler mecànic.">
+  <title>Videoteca i referents visuals del tèxtil · La Revolució Industrial</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="estil.css?v=20261223-2">
+</head>
+<body>
+  <header>
+    <a class="brand" href="https://felipsarroca.github.io/web/RevolucioIndustrial/"><img src="favicon.svg" width="36" height="36" alt="">La Revolució Industrial</a>
+    <div class="search">
+      <span data-icon="search"></span>
+      <input id="input-cerca" type="search" aria-label="Cerca per màquina, peça, museu o canal" placeholder="Cerca una màquina, una peça o un museu…">
+      <button id="btn-neteja-cerca" aria-label="Esborra la cerca" data-icon="x" hidden></button>
+      <kbd>/</kbd>
+    </div>
+    <a class="back" href="https://felipsarroca.github.io/web/RevolucioIndustrial/textil.html">Capítol del cotó <span data-icon="right"></span></a>
+  </header>
+  <div class="layout">
+    <aside>
+      <nav id="pestanyes" aria-label="Explora la videoteca"></nav>
+      <button id="criteris"><span data-icon="info"></span>Sobre el recull</button>
+    </aside>
+    <main>
+      <div class="heading">
+        <h1>Videoteca del tèxtil</h1>
+        <span id="comptador-viu" aria-live="polite"></span>
+        <a id="scene" hidden></a>
+      </div>
+      <div class="compact"><select id="mobile" aria-label="Secció o màquina"></select>
+        <button id="options" aria-expanded="false" aria-controls="filters"><span data-icon="sliders"></span><span id="oplabel">Filtres</span></button>
+      </div>
+      <p id="subtitle" hidden></p>
+      <div class="filters" id="filters">
+        <button id="btn-destacats" aria-pressed="false"><span data-icon="star"></span>Imprescindibles</button>
+        <select id="sel-idioma" aria-label="Idioma"></select>
+        <select id="sel-tipus" aria-label="Procedència">
+          <option value="">Procedència</option><option value="museu">Museus</option><option value="taller">Tallers i màquines</option><option value="doc">Documentals i animacions</option>
+        </select>
+        <select id="durada" aria-label="Durada">
+          <option value="">Durada</option><option value="curt">Fins a 2 min</option><option value="mig">De 2 a 5 min</option><option value="llarg">Més de 5 min</option>
+        </select>
+        <button id="clear" hidden><span data-icon="x"></span>Neteja</button>
+        <select id="ordre" aria-label="Ordenació">
+          <option value="">Recomanats</option><option value="curts">Més curts</option><option value="nous">Més recents</option><option value="az">Títol A–Z</option>
+        </select>
+      </div>
+      <div id="llistat-seccions"></div>
+      <div id="estat-buit" hidden>
+        <strong></strong><button id="btn-reinicia">Mostra tot el recull</button>
+      </div>
+    </main>
+  </div>
+  <dialog id="modal-video" aria-labelledby="modal-titol">
+    <div class="bar">
+      <button id="prev" data-icon="left" aria-label="Vídeo anterior"></button>
+      <span id="pos"></span>
+      <button id="next" data-icon="right" aria-label="Vídeo següent"></button>
+      <a id="modal-yt-link" target="_blank" rel="noopener noreferrer">YouTube <span data-icon="external"></span></a>
+      <button id="modal-tanca" data-icon="x" aria-label="Tanca" autofocus></button>
+    </div>
+    <div id="modal-marc"></div>
+    <div class="notes">
+      <h2 id="modal-titol"></h2>
+      <p id="modal-resum"></p>
+      <div id="tags"></div>
+    </div>
+  </dialog>
+  <dialog id="info" aria-labelledby="about">
+    <form method="dialog"><button data-icon="x" aria-label="Tanca"></button></form>
+    <h2 id="about">Sobre el recull</h2>
+    <p>Hi trobaràs màquines conservades en museus, rèpliques en funcionament, documentals i animacions tècniques. Els imprescindibles són una selecció per començar a observar cada mecanisme.</p>
+    <p>Les il·lustracions del menú són recreacions. Les miniatures i els fotogrames provenen de YouTube. Si un vídeo no admet la reproducció integrada, obre’l a YouTube.</p>
+    <p>El marcador desa els recursos en aquest navegador. A la fitxa de cada vídeo pots prémer el nom d’una peça per cercar-la a tot el recull.</p>
+  </dialog>
+  <button id="top" data-icon="up" aria-label="Torna a dalt" hidden></button>
+  <div id="avis" role="status"></div>
+
+  <footer class="felip-app-footer">
+    <a class="felip-license-image-link" href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ca" target="_blank" rel="noopener noreferrer" aria-label="Llicència Creative Commons BY-NC-SA 4.0">
+      <img class="felip-license-image" src="../assets/CC_BY-NC-SA.png" alt="Creative Commons BY-NC-SA">
+    </a>
+    <div class="felip-footer-text">
+      <p>Aplicació creada per <a href="https://ja.cat/felipsarroca" target="_blank" rel="noopener noreferrer">Felip Sarroca</a> amb assistència de la IA</p>
+      <p>Codi: <a href="https://github.com/felipsarroca/web/blob/main/RevolucioIndustrial/LICENSE" target="_blank" rel="noopener noreferrer">AGPLv3</a> · Continguts: <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ca" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a> · © 2026 · <a href="https://github.com/felipsarroca/web/issues/new?template=revolucio-industrial.yml" target="_blank" rel="noopener noreferrer">Suggeriments i errors</a></p>
+    </div>
+  </footer>
+
+  <script src="dades.js?v=20261223-2"></script>
+  <script src="app.js?v=20261223-2"></script>
+</body>
+</html>

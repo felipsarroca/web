@@ -540,14 +540,14 @@ body[data-capitol="textil"] .escenari:has(.tx-resultat) .llegenda{display:none}
 .esc.tx3 [data-part].sel .tx-3d-halo{fill:rgba(158,45,24,.18);stroke:#9e2d18;stroke-width:5}
 .esc.tx3.te-sel [data-part]:not(.sel) .tx-3d-halo{opacity:.35}
 
-/* Accessos a la videoteca del tèxtil */
+/* Accessos a la videoteca */
 .enllac-video{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:none;white-space:nowrap;text-decoration:none;background:#dcece6;color:#20564e;border:1px solid #96bcb0;font-weight:700}
 .enllac-video:hover,.enllac-video:focus-visible{background:#c9e6dc;border-color:#427f70;color:#163f39}
 .escenes .enllac-video{margin-left:auto;border-radius:12px 12px 0 0;padding:8px 10px 9px;border-bottom:0;font-size:.88rem;min-height:38px}
 .escenes .enllac-video+.tab-repte{margin-left:0}
 .vistes .enllac-video{border-radius:8px;padding:4px 9px;font-size:.76rem}
-.mobil [data-capitol="textil"] .subcap{position:relative}
-.mobil [data-capitol="textil"] .titol-cap{padding-right:112px}
+.mobil .subcap:has(.enllac-video){position:relative}
+.mobil .subcap:has(.enllac-video) .titol-cap{padding-right:112px}
 .mobil .escenes .enllac-video{position:absolute;right:10px;top:12px;border:1px solid #96bcb0;border-radius:9px;font-size:.82rem;padding:7px 9px}
 .mobil .vistes .enllac-video{padding:4px 7px;font-size:.72rem}
 .altres-vistes{display:inline-flex;align-items:center;gap:inherit}

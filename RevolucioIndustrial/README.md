@@ -12,6 +12,10 @@ Atles interactiu en català per entendre **com funcionen** les innovacions de la
 
 **Revisió anterior del cotó:** un detall funcional ampliat permetia seguir un fil, amb el bastidor atenuat i una miniatura animada del conjunt des del mateix angle. La fibra solta és verdosa; el fil torçut, daurat; la trama, vermella. La síntesi relaciona problemes i innovacions sense inventar xifres de producció. Es conserven tant [la primera revisió](versions/2026-11-13-coto-primera-revisio/textil.html) com [la versió inicial](versions/2026-11-13-coto-abans-revisio/textil.html), cadascuna amb el codi, les imatges i les empremtes dels originals. La còpia inicial també inclou el restaurador.
 
+## Videoteca
+
+La [videoteca](https://felipsarroca.github.io/web/RevolucioIndustrial/videoteca/) reuneix 99 vídeos i 43 recursos web. Tria [El camp](https://felipsarroca.github.io/web/RevolucioIndustrial/videoteca/#camp), [El vapor](https://felipsarroca.github.io/web/RevolucioIndustrial/videoteca/#vapor) o [El cotó](https://felipsarroca.github.io/web/RevolucioIndustrial/videoteca/#textil). Des de cada escena, «Vídeos reals» obre la selecció corresponent. A les fitxes hi ha tres fotogrames, una guia d’observació i paraules clau. Els marcadors es desen al navegador.
+
 ## Obrir el web
 
 Obre [`index.html`](index.html) al navegador. També el pots servir localment des d'aquesta carpeta:
