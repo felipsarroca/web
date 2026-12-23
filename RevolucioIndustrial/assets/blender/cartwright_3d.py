@@ -1,35 +1,37 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-Generador 3D procedural (Blender 5.3 CLI) — rigor museogràfic i PBR:
-Teler mecànic horitzontal d'Edmund Cartwright (millores de 1787–1790, gravat de Strickland).
+Generador 3D procedural (Blender 5.3 CLI):
+Teler mecànic d'Edmund Cartwright, segons el gravat i la descripció publicats per
+A. Barlow, «The History and Principles of Weaving» (1878), fig. 259 i p. 236–239.
 
-Inclou:
-  - Bastidor de roure anglès amb ensamblatges rebaixats, tirants de ferro colat i cargols de llautó
-  - Transmissió motriu superior amb mènsula de ferro, doble politja (fixa i boja) + forquilla
-    d'embragatge, corretja plana de cuir i gran volant de ferro colat de 6 raigs lliure sobre sòcol
-  - Eix principal amb doble manovella forjada i bieles amb ull i brida de llautó fins al batà
-  - Reductor 2:1 engranat (pinyó de llautó + roda de ferro) cap a l'eix de lleves amb coixinets bipartits
-  - Lleves de calada que accionen palanques inferiors amb corró cap als dos lliços penjats en corretges
-  - Mecanisme d'impuls lateral: lleves laterals, cordons, polines sota pista, espases i tacs de cuir
-    sobre varetes guia d'acer dins les caixes de llançadora, amb molls espirals de retorn
-  - 34 fils d'ordit fins, pinta metàl·lica de 44 pues, corró de pit polit, teixit enrotllat sense Z-fighting,
-    regulador de tensió amb contrapès penjant i trempador frontal
+Del gravat: bastidor llarg i estret de quatre muntants amb el cap arrodonit, plafó de
+bobines al darrere, corrons d'ordit i raspalls d'encolar apilats, eix lateral amb un vis
+sens fi a cada punta, lliços penjats i batà que pivota des de baix.
+
+De la patent de 1790 (Strickland, 1843, apèndix C): manovella del batà, eix principal amb
+les lleves que carreguen els molls de la llançadora i roda moguda per una roda del molí.
+
+Simplificacions: dimensions estimades, nombre reduït de fils i bobines, tren de rodes
+entre l'eix principal i el de la calada deduït, i sense els mecanismes d'aturada.
+
+Convenció: davant (tela) = -Y; darrere (bobines) = +Y; costat dels engranatges = -X.
 
 Ús:
   blender -b -P assets/blender/cartwright_3d.py
   blender -b -P assets/blender/cartwright_3d.py -- --glb-only
 """
-
 import math
 import os
 import sys
 
 import bpy
+from mathutils import Matrix, Vector
 
 THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 if THIS_DIR not in sys.path:
     sys.path.insert(0, THIS_DIR)
 
+from mecanica_comu import cilindres, corbes, estira, perfil_x, resol_membre, roda_dentada_x, tenyeix, vareta, vis_sens_fi
 from pbr_comu import (
     OUT_DIR,
     add_empty,
@@ -37,32 +39,50 @@ from pbr_comu import (
     build_pbr_pair,
     clear_scene,
     export_glb_and_meta,
+    link_obj,
     make_box,
-    make_cam,
     make_cyl,
-    make_gear,
     make_mat,
-    make_rod_between,
     make_shuttle,
-    make_sphere,
-    make_spoked_wheel,
     make_worker,
     make_workshop_floor,
     project_anchors,
     render_closeup,
     render_image,
     set_linear_fcurves,
-    set_worker_pose,
     setup_lighting,
 )
 
+TAU = 2 * math.pi
+GIR_X = (0, math.pi / 2, 0)
 
-def _clamp(v):
-    return max(0.0, min(1.0, v))
+# --- Geometria general (metres) ---
+PX, PY = 0.80, 1.15            # muntants
+Z_ORDIT = 0.93                 # pla de l'ordit
+Y_VORA = -0.62                 # vora de la tela
+Y_LLIC = (-0.14, -0.06)
+Y_EIX, Z_EIX = -0.80, 0.505    # eix principal (mitja volta per passada)
+Y_CAL, Z_CAL = 0.12, 0.60      # eix de les lleves de calada
+R_TREN = math.hypot(Y_CAL - Y_EIX, Z_CAL - Z_EIX) / 4
+Y_CIG, Z_CIG = -0.56, 0.40     # cigonyal (una volta per passada)
+R_CIGR = math.hypot(Y_CIG - Y_EIX, Z_CIG - Z_EIX) / 1.5
+Y_PIV, Z_PIV = -0.36, 0.24     # pivot inferior del batà
+H_PUA = Z_ORDIT - Z_PIV
+TH_COP = math.asin((Y_PIV - Y_VORA) / H_PUA)
+H_BIELA = Z_CIG - Z_PIV
+R_CIG = H_BIELA * math.sin(TH_COP) / 2
+L_BIELA = (Y_PIV - H_BIELA * math.sin(TH_COP)) - (Y_CIG - R_CIG)
+X_LAT, Z_LAT = -0.93, 0.60     # eix lateral
+Z_ROD, R_ROD = 0.80, 0.17      # rodes grans dels corrons
+X_MOLL, Y_ANC, Z_ANC = 0.56, 0.45, 0.70
+Y_CORD = -0.46
+R_MIN, R_MAX = 0.045, 0.145
+P_TRET = {-1: 0.15, 1: 0.65}   # instant en què la lleva deixa anar cada moll
+X_REPOS = 0.77
 
 
 def _ease(v):
-    v = _clamp(v)
+    v = max(0.0, min(1.0, v))
     return v * v * (3.0 - 2.0 * v)
 
 
@@ -74,448 +94,406 @@ def _mix(a, b, q):
     return a + (b - a) * q
 
 
-def _make_pillow_block(name, loc, axis_x, mat_iron, mat_brass, parent=None, cap_h=0.055):
-    """Coixinet bipartit de ferro colat amb base rebaixada, gorra, 2 perns i greixador."""
-    pb = add_empty(name, loc, parent=parent)
-    if axis_x:
-        make_box(f"{name}_Base", (0.092, 0.145, 0.036), (0.0, 0.0, -0.024), mat_iron, parent=pb, bevel=0.004)
-        make_box(f"{name}_Cos", (0.082, 0.088, cap_h), (0.0, 0.0, 0.0), mat_iron, parent=pb, bevel=0.005)
-        make_cyl(f"{name}_Brida", 0.034, 0.096, (0.0, 0.0, 0.0), mat_brass, rot=(0, math.pi / 2, 0), verts=18, parent=pb)
-        for sy in (-0.052, 0.052):
-            make_cyl(f"{name}_Pern_{sy}", 0.007, 0.048, (0.0, sy, 0.004), mat_brass, verts=10, parent=pb, bevel=0.0)
-        make_cyl(f"{name}_Greixador", 0.009, 0.028, (0.0, 0.0, cap_h * 0.5 + 0.014), mat_brass, verts=10, parent=pb, bevel=0.0)
-    return pb
+def r_tir(p, costat):
+    """Radi de la lleva en espiral sota el moll: puja a poc a poc i cau de cop."""
+    u = (p - P_TRET[costat]) % 1.0
+    return _mix(R_MAX, R_MIN, u / 0.02) if u < 0.02 else _mix(R_MIN, R_MAX, min(1.0, (u - 0.02) / 0.90))
 
 
-def _make_helix_spring(name, p0, p1, radius, turns, wire_r, mat, parent=None):
-    """Moll helicoïdal real entre dos punts (per retorn dels impulsors)."""
-    dx, dy, dz = p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]
-    dist = math.sqrt(dx * dx + dy * dy + dz * dz) or 0.01
-    steps = turns * 12
-    pts = []
-    # Base ortonormal al voltant de (dx, dy, dz)
-    ux, uy, uz = dx / dist, dy / dist, dz / dist
-    if abs(uz) < 0.9:
-        rx, ry, rz = -uy, ux, 0.0
-    else:
-        rx, ry, rz = 1.0, 0.0, 0.0
-    rlen = math.sqrt(rx * rx + ry * ry + rz * rz)
-    rx, ry, rz = rx / rlen, ry / rlen, rz / rlen
-    vx = uy * rz - uz * ry
-    vy = uz * rx - ux * rz
-    vz = ux * ry - uy * rx
-
-    for i in range(steps + 1):
-        t = i / steps
-        ang = 2.0 * math.pi * turns * t
-        c, s = math.cos(ang), math.sin(ang)
-        px = p0[0] + dx * t + radius * (c * rx + s * vx)
-        py = p0[1] + dy * t + radius * (c * ry + s * vy)
-        pz = p0[2] + dz * t + radius * (c * rz + s * vz)
-        pts.append((px, py, pz))
-
-    curve = bpy.data.curves.new(name + "_Cur", type="CURVE")
-    curve.dimensions = "3D"
-    curve.bevel_depth = wire_r
-    curve.bevel_resolution = 3
-    sp = curve.splines.new("POLY")
-    sp.points.add(len(pts) - 1)
-    for i, co in enumerate(pts):
-        sp.points[i].co = (co[0], co[1], co[2], 1.0)
-    obj = bpy.data.objects.new(name, curve)
-    bpy.context.collection.objects.link(obj)
-    obj.data.materials.append(mat)
-    if parent is not None:
-        obj.parent = parent
-    return obj
+def z_moll(p, costat, y):
+    """Alçada de la ballesta a la distància y (recta des de l'ancoratge)."""
+    return Z_ANC + (Z_EIX + r_tir(p, costat) + 0.020 - Z_ANC) * (Y_ANC - y) / (Y_ANC - Y_EIX)
 
 
-def eval_cartwright_state(p):
-    """Cicle sincronitzat: 1 volta de l'eix de lleves = 2 voltes de l'eix principal / manovella (2:1)."""
-    half = 0 if p < 0.5 else 1
-    q = p * 2.0 - half
-    sign = 1.0 if half == 0 else -1.0
+def angle_bata(p):
+    """Angle del batà a partir de la manovella, amb biela de longitud constant."""
+    a = 2 * TAU * p
+    py, pz = Y_CIG - R_CIG * math.cos(a), Z_CIG + R_CIG * math.sin(a)
+    lo, hi = -0.10, TH_COP + 0.10
+    for _ in range(50):
+        t = (lo + hi) / 2
+        d = math.hypot(Y_PIV - H_BIELA * math.sin(t) - py, Z_PIV + H_BIELA * math.cos(t) - pz)
+        if d > L_BIELA:
+            lo = t
+        else:
+            hi = t
+    return (lo + hi) / 2, (py, pz)
 
-    shed = _mix(-sign, sign, _seg(q, 0.00, 0.22))
-    shuttle_x = _mix(-1.12 * sign, 1.12 * sign, _seg(q, 0.28, 0.56))
-    beat = _seg(q, 0.62, 0.78) * (1.0 - _seg(q, 0.78, 0.96))
 
-    kick_l = _seg(q, 0.23, 0.29) * (1.0 - _seg(q, 0.29, 0.40)) if half == 0 else 0.0
-    kick_r = _seg(q, 0.23, 0.29) * (1.0 - _seg(q, 0.29, 0.40)) if half == 1 else 0.0
-
-    ang_main = 4.0 * math.pi * p
-    ang_cam = 2.0 * math.pi * p
+def estat(p):
+    """Mateix ritme que RI.TEXTIL_ESTATS.cartwright (js/textil-cartwright.js)."""
+    mig = 0 if p < 0.5 else 1
+    q = p * 2 - mig
+    s = 1.0 if mig == 0 else -1.0
+    th, pern = angle_bata(p)
     return {
-        "shed": shed,
-        "shuttle_x": shuttle_x,
-        "beat": beat,
-        "kick_l": kick_l,
-        "kick_r": kick_r,
-        "ang_main": ang_main,
-        "ang_cam": ang_cam,
+        "calada": _mix(-s, s, _seg(q, 0.0, 0.20)),
+        "x": _mix(-X_REPOS * s, X_REPOS * s, _seg(q, 0.30, 0.60)),
+        "sentit": s, "q": q, "bata": th, "pern": pern,
     }
+
+
+def _nau_de_fabrica():
+    """Paret de maó, finestrals i eix del molí: només per als renders."""
+    mao = make_mat("ParetMao", "#a9765a", roughness=0.92, pbr_pair=tenyeix(build_pbr_pair("CwMao", "brick", 512, 512, bump_scale=1.6), 0.45, 1.05), tex_scale=(1.5, 1.5), normal_strength=0.6)
+    cal = make_mat("ParetCalc", "#e2dac8", roughness=0.95)
+    fusta = make_mat("BigaNau", "#4a3524", roughness=0.8)
+    terra = make_mat("TerraNau", "#a59c8b", roughness=0.95)
+    vidre = make_mat("FinestralNau", "#f4f7f4", roughness=0.3, emission_hex="#eef4f6", emission_strength=1.9)
+    ro = [make_box("NauTerra", (16, 16, 0.04), (2, 2, 0.02), terra, bevel=0)]
+    ro.append(make_box("NauParetFons", (14, 0.2, 5), (1, 4.3, 2.4), mao, bevel=0, uv_scale=0.5))
+    ro.append(make_box("NauParetCostat", (0.2, 14, 5), (4.1, 0, 2.4), cal, bevel=0))
+    for y in (-1.5, 0.9, 3.0):
+        ro.append(make_box(f"NauVidre{y}", (0.04, 1.25, 1.9), (3.98, y, 1.95), vidre, bevel=0))
+        for dy in (-0.66, -0.21, 0.21, 0.66):
+            ro.append(make_box(f"NauMunt{y}{dy}", (0.08, 0.05, 1.96), (3.94, y + dy, 1.95), fusta, bevel=0))
+        for z in (1.0, 1.63, 2.27, 2.9):
+            ro.append(make_box(f"NauTrav{y}{z}", (0.08, 1.36, 0.05), (3.94, y, z), fusta, bevel=0))
+    for x in (-1.6, 1.0):
+        ro.append(make_box(f"NauPilar{x}", (0.2, 0.2, 5), (x, 4.05, 2.4), fusta, bevel=0.01))
+    for o in ro:
+        o["render_only"] = True
+    bpy.context.scene["render_room"] = 1
 
 
 def build_cartwright_scene(animate=False):
     clear_scene()
 
-    pbr_wood = build_pbr_pair("CwRoure", "wood", 512, 512, bump_scale=2.2)
-    pbr_wood_dark = build_pbr_pair("CwRoureFosc", "wood_dark", 512, 512, bump_scale=2.0)
-    pbr_iron = build_pbr_pair("CwFerro", "castiron", 512, 512, bump_scale=2.0)
-    pbr_brass = build_pbr_pair("CwLlauto", "brass", 512, 512, bump_scale=0.9)
-    pbr_leather = build_pbr_pair("CwCuir", "leather", 512, 512, bump_scale=2.0)
-    pbr_cotton = build_pbr_pair("CwCotoCru", "cotton_cloth", 512, 512, bump_scale=2.2)
-    pbr_cloth = build_pbr_pair("CwTelaTeixida", "woven_cloth", 512, 512, bump_scale=2.2)
-
-    m_wood = make_mat("Roure", "#8a572c", roughness=0.56, pbr_pair=pbr_wood, tex_scale=(1.0, 1.0), normal_strength=0.75)
-    m_wood_dark = make_mat("RoureFosc", "#523117", roughness=0.64, pbr_pair=pbr_wood_dark, tex_scale=(1.1, 1.1), normal_strength=0.75)
-    m_iron = make_mat("Ferro", "#2e3339", metallic=0.86, roughness=0.42, pbr_pair=pbr_iron, normal_strength=0.65)
-    m_steel = make_mat("Acer", "#bcc4cc", metallic=0.93, roughness=0.20)
-    m_brass = make_mat("Llauto", "#d6a63b", metallic=0.92, roughness=0.22, pbr_pair=pbr_brass, normal_strength=0.35)
-    m_leather = make_mat("Cuir", "#58341c", roughness=0.68, pbr_pair=pbr_leather, normal_strength=0.80)
-    m_cotton = make_mat("CotoOrdit", "#e9dfc4", roughness=0.88, pbr_pair=pbr_cotton, tex_scale=(1.8, 1.8), normal_strength=0.65)
-    m_cloth = make_mat("TelaCoto", "#ebe1c7", roughness=0.84, pbr_pair=pbr_cloth, tex_scale=(1.8, 1.8), normal_strength=0.60)
-    m_warp = make_mat("OrditCru", "#e2d4b4", roughness=0.80)
+    pw = tenyeix(build_pbr_pair("CwFaig", "wood", 512, 512, bump_scale=2.0), 0.62, 1.32)
+    pd = build_pbr_pair("CwRoure", "wood_dark", 512, 512, bump_scale=2.0)
+    pi = build_pbr_pair("CwFerro", "castiron", 512, 512, bump_scale=1.8)
+    pc = build_pbr_pair("CwTela", "woven_cloth", 512, 512, bump_scale=2.0)
+    m_wood = make_mat("FustaBastidor", "#b58a58", roughness=0.62, pbr_pair=pw, normal_strength=0.6)
+    m_dark = make_mat("FustaFosca", "#6d4a2c", roughness=0.62, pbr_pair=pd, normal_strength=0.6)
+    m_iron = make_mat("Ferro", "#353b42", metallic=0.80, roughness=0.42, pbr_pair=pi, normal_strength=0.5)
+    m_steel = make_mat("Acer", "#aab3bb", metallic=0.9, roughness=0.26)
+    m_moll = make_mat("AcerMoll", "#4f6f8c", metallic=0.85, roughness=0.30)
+    m_brass = make_mat("Llauto", "#cfa040", metallic=0.9, roughness=0.26)
+    m_leather = make_mat("Cuir", "#5b371f", roughness=0.72)
+    m_cloth = make_mat("TelaCoto", "#ebe1c7", roughness=0.86, pbr_pair=pc, tex_scale=(1.8, 1.8), normal_strength=0.5)
+    m_warp = make_mat("OrditCru", "#e8dcbf", roughness=0.82)
     m_weft = make_mat("TramaVermella", "#b83a24", roughness=0.72)
+    m_cord = make_mat("Cordill", "#a5824e", roughness=0.85)
+    m_brush = make_mat("Truges", "#c9b283", roughness=0.95)
 
     add_shadow_floor(z=0.0, size=14.0)
+    make_workshop_floor("mill_stone", size=(3.30, 4.40, 0.14), center=(0.15, 0.16))
+    _nau_de_fabrica()
 
-    # Sòcol de lloses de fàbrica del Lancashire i escenografia interior
-    make_workshop_floor("mill_stone", size=(3.90, 2.95, 0.14), center=(0.15, -0.15), with_room_backdrop=True)
+    # --- 1. BASTIDOR LLARG, AMB MUNTANTS DE CAP ARRODONIT ---
+    g = add_empty("Bastidor")
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            make_box(f"Muntant{sx}{sy}", (0.15, 0.15, 1.58), (sx * PX, sy * PY, 0.93), m_wood, parent=g, bevel=0.008)
+            make_cyl(f"Cap{sx}{sy}", 0.0752, 0.1515, (sx * PX, sy * PY, 1.72), m_wood, rot=GIR_X, verts=32, parent=g, bevel=0.006)
+        for n, z, h in (("Sup", 1.56, 0.11), ("Mig", 0.74, 0.06), ("Baix", 0.24, 0.11)):
+            make_box(f"Llarguer{n}{sx}", (0.09, 2.16, h), (sx * PX, 0, z), m_wood, parent=g)
+        make_box(f"PeuBata{sx}", (0.05, 0.12, 0.10), (sx * 0.735, Y_PIV, Z_PIV), m_iron, parent=g, bevel=0.004)
+    for y, z in ((-PY, 0.24), (PY, 0.24), (PY, 1.56)):
+        make_box(f"Travesser{y}{z}", (1.46, 0.09, 0.10), (0, y, z), m_wood, parent=g)
+    make_box("TravesserLlicos", (1.62, 0.10, 0.11), (0, -0.10, 1.67), m_wood, parent=g)
+    make_box("TravesserMolls", (1.52, 0.10, 0.07), (0, Y_ANC, Z_ANC - 0.05), m_wood, parent=g)
+    make_box("TravesserPedals", (1.52, 0.09, 0.06), (0, 0.78, 0.74), m_wood, parent=g)
+    make_box("SuportPedals", (0.24, 0.05, 0.32), (0, 0.78, 0.56), m_dark, parent=g)
+    make_cyl("EixPedals", 0.014, 0.30, (0, 0.78, 0.42), m_iron, rot=GIR_X, parent=g)
+    for sx in (-0.30, 0.30):
+        make_box(f"OrellaLlicos{sx}", (0.05, 0.12, 0.20), (sx, -0.10, 1.54), m_dark, parent=g)
+    corro_sup = make_cyl("CorroLlicos", 0.040, 0.70, (0, -0.10, 1.49), m_wood, rot=GIR_X, parent=g)
 
-    # --- 1. BASTIDOR DE ROURE ANGLÈS AMB FERRETES I COIXINETS ---
-    g_frame = add_empty("Bastidor")
-    z_main = 0.60
-    z_cam = 0.536  # distància exacta als centres: hypot(0.244, 0.064) = 0.252 m -> Pinyo(0.085)+Roda(0.168) engranen!
-    y_main = -0.34
-    y_cam = -0.096
+    # --- 2. BOBINES, CORRONS D'ORDIT I RASPALLS D'ENCOLAR ---
+    g_ord = add_empty("Ordit")
+    yb = 1.98
+    for sx in (-0.80, 0.80):
+        make_box(f"PlafoMuntant{sx}", (0.06, 0.08, 1.56), (sx, yb, 0.92), m_wood, parent=g_ord)
+        make_box(f"PlafoPeu{sx}", (0.08, 0.42, 0.06), (sx, yb, 0.17), m_wood, parent=g_ord)
+    nf, nc = 9, 12
+    zs = [0.36 + k * 0.145 for k in range(nf)]
+    xs = [-0.715 + k * 1.43 / (nc - 1) for k in range(nc)]
+    for z in (zs[0] - 0.09, zs[-1] + 0.09):
+        make_box(f"PlafoTrav{z:.2f}", (1.60, 0.06, 0.05), (0, yb, z), m_wood, parent=g_ord)
+    cilindres("PlafoBarres", [((-0.78, yb, z), (0.78, yb, z), 0.006) for z in zs], m_iron, parent=g_ord)
+    cilindres("Bobines", [((x - 0.034, yb, z), (x + 0.034, yb, z), 0.034) for z in zs for x in xs], m_warp, 14, g_ord)
+    cilindres("BobinesCaps", [((x + s * 0.038, yb, z), (x + s * 0.045, yb, z), 0.042) for z in zs for x in xs for s in (-1, 1)], m_dark, 14, g_ord)
+    n_b = nf * nc
+    fils = []
+    for i in range(n_b):
+        f, c = divmod(i, nc)
+        xt = -0.47 + 0.94 * (c * nf + f) / (n_b - 1)
+        fils.append([(xs[c], yb - 0.034, zs[f]), (xt, PY + 0.112, Z_ROD + 0.066), (xt, PY + 0.05, Z_ROD + 0.120)])
+    corbes("FilsBobines", fils, 0.0013, m_warp, g_ord)
 
-    for sx in (-1.04, 1.04):
-        make_box(f"PilarDarrere_{sx}", (0.11, 0.11, 1.72), (sx, 0.80, 1.00), m_wood_dark, parent=g_frame, bevel=0.009)
-        make_box(f"PilarMig_{sx}", (0.10, 0.10, 1.72), (sx, -0.18, 1.00), m_wood_dark, parent=g_frame, bevel=0.009)
-        make_box(f"PilarDavant_{sx}", (0.11, 0.11, 0.80), (sx, -0.80, 0.54), m_wood_dark, parent=g_frame, bevel=0.009)
-        for py in (-0.80, -0.18, 0.80):
-            make_box(f"Sabata_{sx}_{py}", (0.155, 0.155, 0.042), (sx, py, 0.161), m_iron, parent=g_frame, bevel=0.004)
-        # Travessers inferiors i mitjans (desplaçats 4 mm en X per evitar cares coplanars)
-        make_box(f"TravLatBaixDarr_{sx}", (0.082, 0.88, 0.085), (sx, 0.31, 0.25), m_wood, parent=g_frame)
-        make_box(f"TravLatBaixDav_{sx}", (0.082, 0.52, 0.085), (sx, -0.49, 0.25), m_wood, parent=g_frame)
-        make_box(f"TravLatMig_{sx}", (0.076, 1.50, 0.078), (sx, 0.0, 0.88), m_wood, parent=g_frame)
-        make_box(f"TravLatSup_{sx}", (0.082, 0.88, 0.088), (sx, 0.31, 1.82), m_wood, parent=g_frame)
-        # Escaires de ferro colat i reblons de llautó als nusos
-        make_box(f"Escaire_{sx}", (0.088, 0.18, 0.16), (sx, -0.70, 0.80), m_iron, parent=g_frame, bevel=0.003)
-        for rz in (0.76, 0.86):
-            make_cyl(f"CargolEsc_{sx}_{rz}", 0.009, 0.125, (sx, -0.78, rz), m_brass, rot=(0, math.pi / 2, 0), verts=8, parent=g_frame, bevel=0.0)
-        # Suports verticals sota els coixinets bipartits (des de TravLatBaix fins a Z_eix)
-        make_box(f"PedestalPrinc_{sx}", (0.090, 0.140, 0.28), (sx, y_main, 0.43), m_iron, parent=g_frame, bevel=0.004)
-        _make_pillow_block(f"CoixinetPrinc_{sx}", (sx, y_main, z_main), True, m_iron, m_brass, parent=g_frame)
-        make_box(f"PedestalLleves_{sx}", (0.088, 0.135, 0.21), (sx, y_cam, 0.395), m_iron, parent=g_frame, bevel=0.004)
-        _make_pillow_block(f"CoixinetLleves_{sx}", (sx, y_cam, z_cam), True, m_iron, m_brass, parent=g_frame)
+    r_ord = Z_ORDIT - Z_ROD
+    make_cyl("CorroOrditEix", 0.028, 1.86, (-0.05, PY, Z_ROD), m_iron, rot=GIR_X, parent=g_ord)
+    make_cyl("CorroOrdit", r_ord - 0.002, 1.02, (0, PY, Z_ROD), m_cloth, rot=GIR_X, verts=40, parent=g_ord)
+    make_cyl("CorroOrditInf", 0.047, 1.30, (0, PY, 0.622), m_wood, rot=GIR_X, parent=g_ord)
+    raspalls = []
+    for k, z in enumerate((0.505, 0.365)):
+        e = add_empty(f"Raspall{k}", (0, PY, z), parent=g_ord)
+        make_cyl(f"RaspallCos{k}", 0.046, 1.06, (0, 0, 0), m_dark, rot=GIR_X, parent=e)
+        make_cyl(f"RaspallEix{k}", 0.014, 1.82, (-0.05, 0, 0), m_iron, rot=GIR_X, parent=e)
+        truges = []
+        for a in range(26):
+            for j in range(30):
+                an = TAU * (a + (j % 2) * 0.5) / 26
+                x = -0.50 + j / 29
+                truges.append([(x, 0.044 * math.cos(an), 0.044 * math.sin(an)), (x, 0.069 * math.cos(an), 0.069 * math.sin(an))])
+        corbes(f"RaspallTruges{k}", truges, 0.0028, m_brush, e, res=0)
+        raspalls.append(e)
+    make_box("CubetaCola", (1.16, 0.24, 0.13), (0, PY, 0.245), m_dark, parent=g_ord)
 
-    make_box("BigaDarrereBaix", (1.97, 0.082, 0.085), (0.0, 0.80, 0.25), m_wood, parent=g_frame)
-    make_box("BigaDarrereSup", (1.97, 0.088, 0.088), (0.0, 0.80, 1.82), m_wood, parent=g_frame)
-    make_box("BigaLlicos", (1.97, 0.082, 0.082), (0.0, 0.32, 1.82), m_wood_dark, parent=g_frame)
-    make_box("BigaPivotBata", (1.97, 0.085, 0.088), (0.0, -0.18, 1.82), m_wood_dark, parent=g_frame)
-    make_box("BigaPitDavant", (1.97, 0.088, 0.082), (0.0, -0.80, 0.88), m_wood, parent=g_frame)
-    make_box("BigaOrditDarrere", (1.97, 0.082, 0.076), (0.0, 0.80, 0.88), m_wood, parent=g_frame)
+    # --- 3. LLIÇOS I FILS D'ORDIT (DUES CAPES) ---
+    n_f = 30
+    fx = [[-0.47 + 0.94 * (2 * i + k) / (2 * n_f - 1) for i in range(n_f)] for k in (0, 1)]
+    capes = []
+    for k in (0, 1):
+        dar = add_empty(f"OrditDarrere{k}", (0, PY, Z_ORDIT), parent=g_ord)
+        corbes(f"FilsDarrere{k}", [[(x, 0, 0), (x, Y_LLIC[k] - PY, 0)] for x in fx[k]], 0.0017, m_warp, dar)
+        dav = add_empty(f"OrditDavant{k}", (0, Y_VORA, Z_ORDIT), parent=g_ord)
+        corbes(f"FilsDavant{k}", [[(x, 0, 0), (x, Y_LLIC[k] - Y_VORA, 0)] for x in fx[k]], 0.0017, m_warp, dav)
+        capes.append((dar, dav))
+    g_ll = add_empty("Llicos")
+    marcs, corretges, tirants, pedals = [], [], [], []
+    for k in (0, 1):
+        m = add_empty(f"Llic{k}", (0, Y_LLIC[k], Z_ORDIT), parent=g_ll)
+        for s in (-1, 1):
+            make_box(f"LlicBarra{k}{s}", (1.10, 0.024, 0.032), (0, 0, s * 0.17), m_dark, parent=m, bevel=0.003)
+        cilindres(f"LlicMalles{k}", [((x, 0, -0.17), (x, 0, 0.17), 0.0017) for x in fx[k]], m_steel, 5, m)
+        marcs.append(m)
+        corretges.append([vareta(f"Corretja{k}{s}", 0.006, m_leather, 6, g_ll) for s in (-1, 1)])
+        tirants.append(vareta(f"TirantLlic{k}", 0.006, m_cord, 6, g_ll))
+        x = -0.06 if k == 0 else 0.06
+        ped = add_empty(f"Pedal{k}", (x, 0.78, 0.42), parent=g_ll)
+        make_box(f"PedalFusta{k}", (0.045, 1.02, 0.038), (0, -0.44, 0), m_wood, parent=ped, bevel=0.003)
+        pedals.append(ped)
 
-    # --- 2. TRANSMISSIÓ MOTRIU SUPERIOR, DOBLE POLITJA, FORQUILLA I VOLANT LLIURE ---
-    g_trans = add_empty("Transmissio")
-    # Bancada lateral per al coixinet exterior del volant (sense col·lisió amb la llanda!)
-    make_box("PeuVolant", (0.56, 0.44, 0.08), (1.32, y_main, 0.18), m_wood_dark, parent=g_trans, bevel=0.006)
-    make_box("ColumnaVolant", (0.10, 0.15, 0.35), (1.53, y_main, 0.395), m_iron, parent=g_trans, bevel=0.005)
-    _make_pillow_block("CoixinetExtern", (1.53, y_main, z_main), True, m_iron, m_brass, parent=g_trans)
+    # --- 4. EIX PRINCIPAL, LLEVES EN ESPIRAL, CIGONYAL I EIX DE CALADA ---
+    g_eix = add_empty("Eixos")
+    eix = add_empty("EixPrincipal", (0, Y_EIX, Z_EIX), parent=g_eix)
+    make_cyl("EixPrincipalBarra", 0.022, 2.18, (0.05, 0, 0), m_steel, rot=GIR_X, parent=eix)
+    for s in (-1, 1):
+        perfil_x(f"LlevaTir{s}", lambda a, s=s: r_tir(((math.pi / 2 - a) / TAU) % 1.0, s), 0.042, (s * (X_MOLL - 0.052), 0, 0), m_brass, 180, eix)
+        make_box(f"SuportEix{s}", (0.04, 0.07, 0.26), (s * PX, Y_EIX, 0.60), m_iron, parent=g_eix, bevel=0.004)
+    roda_dentada_x("RodaCigonyal", R_CIGR, 0.035, 36, (0.90, 0, 0), m_iron, m_brass, 4, eix)
+    roda_dentada_x("RodaTren", R_TREN, 0.030, 36, (0.97, 0, 0), m_iron, m_brass, 4, eix)
+    vis_sens_fi("VisPrincipal", 0.027, 0.10, 0.026, (X_LAT, 0, 0), m_brass, "X", eix)
 
-    # Mènsula superior de ferro colat muntada sobre el bastidor dret (dins l'enquadrament)
-    make_box("MensulaHoritz", (0.40, 0.11, 0.068), (1.18, -0.22, 1.82), m_iron, parent=g_trans, bevel=0.005)
-    make_rod_between("MensulaBrac", (1.04, -0.22, 1.50), (1.35, -0.22, 1.81), 0.032, m_iron, verts=8, parent=g_trans)
-    _make_pillow_block("CoixinetEmbarrat", (1.33, -0.24, 1.86), True, m_iron, m_brass, parent=g_trans, cap_h=0.045)
-    make_cyl("EixEmbarrat", 0.024, 0.40, (1.28, -0.24, 1.86), m_steel, rot=(0, math.pi / 2, 0), parent=g_trans)
-    g_top_pulley = make_cyl("PolitjaFabrica", 0.130, 0.092, (1.24, -0.24, 1.86), m_wood, rot=(0, math.pi / 2, 0), verts=32, parent=g_trans)
+    cig = add_empty("Cigonyal", (0, Y_CIG, Z_CIG), parent=g_eix)
+    talls = [(-0.84, -0.69), (-0.63, 0.63), (0.69, 0.94)]
+    cilindres("CigonyalBarra", [((a, 0, 0), (b, 0, 0), 0.018) for a, b in talls], m_steel, 16, cig)
+    for s in (-1, 1):
+        cilindres(f"CigonyalPern{s}", [((s * 0.625, -R_CIG, 0), (s * 0.695, -R_CIG, 0), 0.015)], m_brass, 14, cig)
+        for dx in (0.632, 0.688):
+            make_box(f"CigonyalBrac{s}{dx}", (0.014, R_CIG + 0.05, 0.036), (s * dx, -R_CIG / 2, 0), m_iron, parent=cig, bevel=0.003)
+        make_box(f"SuportCigonyal{s}", (0.04, 0.06, 0.34), (s * PX, Y_CIG, 0.55), m_iron, parent=g_eix, bevel=0.004)
+    roda_dentada_x("PinyoCigonyal", R_CIGR / 2, 0.035, 18, (0.90, 0, 0), m_brass, m_iron, 0, cig, fase=math.pi / 18)
 
-    # Doble politja inferior (fixa + boja) sobre l'eix principal + palanca d'embragatge
-    g_loom_pulley = add_empty("PolitjaTelerGrup", (1.24, y_main, z_main), parent=g_trans)
-    make_cyl("PolitjaFixa", 0.115, 0.056, (-0.030, 0.0, 0.0), m_brass, rot=(0, math.pi / 2, 0), verts=28, parent=g_loom_pulley)
-    make_cyl("PolitjaBoja", 0.112, 0.052, (0.032, 0.0, 0.0), m_iron, rot=(0, math.pi / 2, 0), verts=28, parent=g_loom_pulley)
-    make_box("ForquillaGuia", (0.025, 0.10, 0.24), (1.20, -0.44, 0.72), m_iron, parent=g_trans, bevel=0.003)
-    make_rod_between("PalancaEmbrag", (1.20, -0.44, 0.76), (1.14, -0.78, 1.00), 0.013, m_steel, verts=10, parent=g_trans)
-    make_sphere("PomEmbrag", 0.026, (1.14, -0.78, 1.00), m_brass, parent=g_trans)
+    boja = roda_dentada_x("RodaIntermedia", R_TREN, 0.030, 36, (0.97, (Y_EIX + Y_CAL) / 2, (Z_EIX + Z_CAL) / 2), m_iron, m_brass, 4, g_eix, fase=math.pi / 36)
+    cilindres("EixIntermedi", [((0.76, (Y_EIX + Y_CAL) / 2, (Z_EIX + Z_CAL) / 2), (1.0, (Y_EIX + Y_CAL) / 2, (Z_EIX + Z_CAL) / 2), 0.016)], m_steel, 12, g_eix)
+    cal = add_empty("EixCalada", (0, Y_CAL, Z_CAL), parent=g_eix)
+    make_cyl("EixCaladaBarra", 0.018, 1.82, (0.08, 0, 0), m_steel, rot=GIR_X, parent=cal)
+    roda_dentada_x("RodaCalada", R_TREN, 0.030, 36, (0.97, 0, 0), m_iron, m_brass, 4, cal)
+    make_box("SuportIntermedi", (0.04, 0.07, 0.22), (PX, (Y_EIX + Y_CAL) / 2, 0.62), m_iron, parent=g_eix, bevel=0.004)
+    arm_c, arm_l = 0.78 - Y_CAL, [0.78 - y for y in Y_LLIC]
+    for k, x in ((0, -0.06), (1, 0.06)):
+        sg = 1 if k == 0 else -1
+        perfil_x(f"LlevaCalada{k}",
+                 lambda a, sg=sg, k=k: Z_CAL - 0.44 - sg * 0.055 * arm_c / arm_l[k] * estat(((-math.pi / 2 - a) / TAU) % 1.0)["calada"],
+                 0.045, (x, 0, 0), m_brass, 120, cal)
+    for s in (-1, 1):
+        make_box(f"SuportCalada{s}", (0.04, 0.07, 0.20), (s * PX, Y_CAL, 0.66), m_iron, parent=g_eix, bevel=0.004)
 
-    # Corretja plana de cuir entre politja de fàbrica i politja fixa del teler
-    make_rod_between("CorretjaDavant", (1.21, -0.37, 1.85), (1.21, -0.455, z_main), 0.015, m_leather, verts=10, parent=g_trans)
-    make_rod_between("CorretjaDarrere", (1.21, -0.11, 1.85), (1.21, -0.225, z_main), 0.015, m_leather, verts=10, parent=g_trans)
+    # --- 5. FORÇA DEL MOLÍ (roda contra roda) ---
+    g_tr = add_empty("Transmissio")
+    r_p, r_m = 0.16, 0.40
+    roda_dentada_x("RodaRebuda", r_p, 0.05, 20, (1.07, 0, 0), m_brass, m_iron, 0, eix)
+    z_m = Z_EIX + r_p + r_m
+    moli = roda_dentada_x("RodaMoli", r_m, 0.05, 50, (1.07, Y_EIX, z_m), m_iron, m_brass, 6, g_tr, fase=math.pi / 50 + math.pi / 2)
+    make_cyl("EixMoli", 0.030, 0.62, (1.36, Y_EIX, z_m), m_steel, rot=GIR_X, parent=g_tr)
+    make_box("PeuMoli", (0.10, 0.16, z_m - 0.18), (1.56, Y_EIX, 0.14 + (z_m - 0.18) / 2), m_iron, parent=g_tr)
+    make_box("CoixinetMoli", (0.12, 0.13, 0.10), (1.56, Y_EIX, z_m), m_brass, parent=g_tr)
 
-    # Gran volant d'inèrcia de ferro colat amb 6 raigs (Z_inf = 0.60 - 0.35 = 0.25 > 0.22 PeuVolant!)
-    g_flywheel = make_spoked_wheel("VolantInercia", 0.35, 0.048, 6, (1.40, y_main, z_main), m_iron, mat_hub=m_brass, axis="X", parent=g_trans)
+    # --- 6. AVANÇ AUTOMÀTIC: EIX LATERAL AMB VIS SENS FI A CADA PUNTA ---
+    g_av = add_empty("Avanc")
+    lat = add_empty("EixLateral", (X_LAT, 0, Z_LAT), parent=g_av)
+    make_cyl("EixLateralBarra", 0.015, 2.66, (0, 0, 0), m_steel, rot=(math.pi / 2, 0, 0), parent=lat)
+    pas = TAU * R_ROD / 40
+    for s in (-1, 1):
+        vis_sens_fi(f"Vis{s}", 0.028, 0.20, pas, (0, s * PY, 0), m_brass, "Y", lat)
+        make_box(f"SuportLateral{s}", (0.09, 0.05, 0.10), (X_LAT + 0.03, s * 0.97, Z_LAT), m_iron, parent=g_av, bevel=0.003)
+        make_box(f"BracLateral{s}", (0.03, 0.05, 0.20), (X_LAT + 0.07, s * 0.97, 0.66), m_iron, parent=g_av, bevel=0.003)
+    e = roda_dentada_x("RodaPassa", 0.067, 0.034, 12, (0, 0, 0), m_iron, m_brass, 0, None)
+    e.rotation_euler = (0, 0, math.pi / 2)
+    e.location = (0, Y_EIX, 0)
+    e.parent = lat
+    rodes = [roda_dentada_x(f"RodaCorro{s}", R_ROD, 0.032, 40, (X_LAT, s * PY, Z_ROD), m_iron, m_brass, 4, g_av, fase=math.pi / 4) for s in (-1, 1)]
+    roda_dentada_x("RodaRegulacio", 0.085, 0.030, 24, (-0.034, 0, 0), m_brass, m_iron, 4, rodes[1], fase=0.3)
+    for k, z in enumerate((0.505, 0.365)):
+        roda_dentada_x(f"RodaRaspall{k}", 0.070, 0.028, 18, (X_LAT, 0, 0), m_brass, m_iron, 4, raspalls[k], fase=k * math.pi / 18)
 
-    # --- 3. EIX PRINCIPAL AMB MANOVELLES FORJADES + REDUCTOR 2:1 + EIX DE LLEVES ---
-    g_eix = add_empty("EixILleves")
-    g_main_shaft = add_empty("EixPrincipal", (0.0, y_main, z_main), parent=g_eix)
-    make_cyl("BarraEixPrinc", 0.026, 2.74, (0.24, 0.0, 0.0), m_steel, rot=(0, math.pi / 2, 0), verts=22, parent=g_main_shaft)
-    make_gear("Pinyo2a1", 0.085, 0.042, 14, (1.13, 0.0, 0.0), m_brass, mat_hub=m_iron, axis="X", parent=g_main_shaft)
-    for sx in (-0.88, 0.88):
-        make_box(f"BracManovella_{sx}", (0.040, 0.050, 0.145), (sx, 0.0, -0.055), m_iron, parent=g_main_shaft, bevel=0.005)
-        make_cyl(f"PernManovella_{sx}", 0.019, 0.072, (sx, 0.0, -0.11), m_brass, rot=(0, math.pi / 2, 0), verts=14, parent=g_main_shaft)
+    # --- 7. BATÀ QUE PIVOTA DES DE BAIX, PINTA I CAIXES ---
+    bat = add_empty("Bata", (0, Y_PIV, Z_PIV))
+    make_cyl("EixBata", 0.018, 1.46, (0, 0, 0), m_iron, rot=GIR_X, parent=bat)
+    for s in (-1, 1):
+        make_box(f"EspasaBata{s}", (0.045, 0.060, 0.96), (s * 0.66, 0.012, 0.47), m_wood, parent=bat, bevel=0.005)
+    make_box("Pista", (2.06, 0.135, 0.042), (0, -0.052, H_PUA - 0.036), m_dark, parent=bat, bevel=0.005)
+    make_box("CapPinta", (1.40, 0.050, 0.045), (0, 0, H_PUA + 0.185), m_dark, parent=bat, bevel=0.006)
+    cilindres("Pues", [((x, 0, H_PUA - 0.02), (x, 0, H_PUA + 0.17), 0.0019) for x in [-0.50 + i / 69 for i in range(70)]], m_steel, 5, bat)
+    for s in (-1, 1):
+        make_box(f"CaixaDarrere{s}", (0.42, 0.018, 0.075), (s * 0.82, 0.006, H_PUA + 0.022), m_wood, parent=bat, bevel=0.003)
+        make_box(f"CaixaDavant{s}", (0.42, 0.016, 0.034), (s * 0.82, -0.110, H_PUA + 0.002), m_wood, parent=bat, bevel=0.003)
+        make_box(f"CaixaTapa{s}", (0.022, 0.135, 0.075), (s * 1.03, -0.052, H_PUA + 0.022), m_iron, parent=bat, bevel=0.003)
+        make_cyl(f"PolitjaCord{s}", 0.024, 0.022, (s * 0.545, -0.10, H_PUA - 0.070), m_brass, rot=(math.pi / 2, 0, 0), verts=18, parent=bat)
+    llanc = make_shuttle("Llancadora", (0, -0.052, H_PUA + 0.008), m_dark, m_steel, m_weft, scale=0.86, parent=bat)
+    trama = vareta("TramaActiva", 0.0045, m_weft, 6, bat)
+    bieles = [vareta(f"Biela{s}", 0.014, m_steel, 10) for s in (-1, 1)]
 
-    # Eix de lleves engranat 2:1 sota l'ordit (desfasat mig dent perquè engranin netament)
-    g_cam_shaft = add_empty("EixLleves", (0.0, y_cam, z_cam), parent=g_eix)
-    make_cyl("BarraEixLleves", 0.024, 2.38, (0.04, 0.0, 0.0), m_steel, rot=(0, math.pi / 2, 0), verts=20, parent=g_cam_shaft)
-    g_roda_phase = add_empty("Roda2a1_Phase", (1.13, 0.0, 0.0), parent=g_cam_shaft)
-    g_roda_phase.rotation_euler = (math.pi / 28.0, 0.0, 0.0)
-    make_gear("Roda2a1", 0.168, 0.042, 28, (0.0, 0.0, 0.0), m_iron, mat_hub=m_brass, axis="X", parent=g_roda_phase)
-    # Lleves en cor per als trepitjadors dels lliços
-    make_cam("LlevaLlic1", 0.058, 0.064, 0.044, (-0.18, 0.0, 0.0), m_brass, axis="X", rot_phase=0.0, parent=g_cam_shaft)
-    make_cam("LlevaLlic2", 0.058, 0.064, 0.044, (0.18, 0.0, 0.0), m_brass, axis="X", rot_phase=math.pi, parent=g_cam_shaft)
-    # Lleves impulsores laterals (wiper cams de Strickland)
-    make_cam("LlevaImpulsEsq", 0.054, 0.072, 0.036, (-1.12, 0.0, 0.0), m_iron, axis="X", rot_phase=0.6, parent=g_cam_shaft)
-    make_cam("LlevaImpulsDret", 0.054, 0.072, 0.036, (1.02, 0.0, 0.0), m_iron, axis="X", rot_phase=0.6 + math.pi, parent=g_cam_shaft)
+    # --- 8. MOLLS, CORDILLS I TACS DE LA LLANÇADORA ---
+    g_mo = add_empty("Molls")
+    molls, tacs, cords = {}, {}, {}
+    for s in (-1, 1):
+        m = add_empty(f"Moll{s}", (s * X_MOLL, Y_ANC, Z_ANC), parent=g_mo)
+        for k, (l, z) in enumerate(((1.31, 0.0), (0.80, 0.010), (0.42, 0.020))):
+            make_box(f"Ballesta{s}{k}", (0.046, l, 0.009), (0, -l / 2, z), m_moll, parent=m, bevel=0.002)
+        make_box(f"Brida{s}", (0.075, 0.06, 0.055), (0, 0, 0.004), m_iron, parent=m, bevel=0.004)
+        # Corró lateral que repenja sobre la lleva: la punta passa pel costat de la ballesta
+        dist = math.hypot(Y_ANC - Y_EIX, 0.05)
+        cilindres(f"CorroMoll{s}", [((s * 0.022, -dist, -0.012), (s * -0.076, -dist, -0.012), 0.008)], m_steel, 12, m)
+        molls[s] = m
+        t = add_empty(f"Tac{s}", (s * 0.985, -0.052, H_PUA + 0.018), parent=bat)
+        make_box(f"TacCuir{s}", (0.040, 0.060, 0.062), (0, 0, 0), m_leather, parent=t, bevel=0.005)
+        make_box(f"TacAleta{s}", (0.022, 0.030, 0.022), (0, -0.045, 0.014), m_leather, parent=t, bevel=0.003)
+        tacs[s] = t
+        cords[s] = (vareta(f"CordBaix{s}", 0.0045, m_cord, 6), vareta(f"CordCaixa{s}", 0.0045, m_cord, 6, bat))
 
-    # --- 4. PLEGADOR D'ORDIT AMB CONTRAPÈS DE TENSIÓ I 34 FILS D'ORDIT FINS ---
-    g_ordit = add_empty("Ordit")
-    make_cyl("PlegadorOrditNucli", 0.045, 2.14, (0.0, 0.72, 0.66), m_wood_dark, rot=(0, math.pi / 2, 0), parent=g_ordit)
-    make_cyl("PlegadorOrditCoto", 0.125, 1.54, (0.0, 0.72, 0.66), m_cotton, rot=(0, math.pi / 2, 0), parent=g_ordit)
-    make_gear("TrinquetOrdit", 0.125, 0.024, 20, (-0.92, 0.72, 0.66), m_iron, mat_hub=m_brass, axis="X", parent=g_ordit)
-    # Palanca i contrapès regulador de tensió de l'ordit (dins el bastidor dret/posterior)
-    make_cyl("BridaTensio", 0.130, 0.022, (0.86, 0.72, 0.66), m_leather, rot=(0, math.pi / 2, 0), parent=g_ordit)
-    make_rod_between("PalancaTensio", (0.86, 0.72, 0.54), (0.86, 0.25, 0.34), 0.014, m_iron, verts=8, parent=g_ordit)
-    make_cyl("ContrapesOrdit", 0.068, 0.12, (0.86, 0.30, 0.27), m_iron, verts=16, parent=g_ordit)
-    make_cyl("RodetPosterior", 0.042, 1.78, (0.0, 0.76, 0.935), m_wood, rot=(0, math.pi / 2, 0), parent=g_ordit)
+    # --- 9. TELA, CORRONS DE RECOLLIDA I CALAIX ---
+    g_te = add_empty("Tela")
+    amp = 0.97
+    make_box("TelaPlana", (amp, abs(-PY - Y_VORA), 0.007), (0, (Y_VORA - PY) / 2, Z_ORDIT - 0.002), m_cloth, parent=g_te, bevel=0)
+    for i in range(9):
+        make_box(f"Passada{i}", (amp, 0.005, 0.0085), (0, Y_VORA - 0.010 - i * 0.026, Z_ORDIT - 0.002), m_weft, parent=g_te, bevel=0)
+    make_cyl("CorroPit", 0.034, 1.45, (0, -PY, Z_ORDIT - 0.038), m_wood, rot=GIR_X, parent=g_te)
+    make_cyl("CorroPitTela", 0.0365, amp, (0, -PY, Z_ORDIT - 0.038), m_cloth, rot=GIR_X, parent=g_te)
+    make_cyl("CorroTelaEix", 0.026, 1.86, (-0.05, -PY, Z_ROD - 0.02), m_iron, rot=GIR_X, parent=g_te)
+    make_cyl("CorroTela", 0.078, amp, (0, -PY, Z_ROD - 0.02), m_cloth, rot=GIR_X, verts=36, parent=g_te)
+    make_cyl("CorroPremsa", 0.048, 1.45, (0, -PY + 0.02, Z_ROD - 0.146), m_wood, rot=GIR_X, parent=g_te)
+    corba = [(-PY + 0.068, 0.655), (-PY + 0.10, 0.58), (-PY + 0.18, 0.46), (-PY + 0.24, 0.36)]
+    for i, (a, b) in enumerate(zip(corba, corba[1:])):
+        make_box(f"TelaCau{i}", (amp, 0.006, math.hypot(b[0] - a[0], b[1] - a[1]) + 0.004), (0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2),
+                 m_cloth, rot=(math.atan2(b[0] - a[0], a[1] - b[1]), 0, 0), parent=g_te, bevel=0)
+    make_box("CalaixFons", (1.24, 0.40, 0.03), (0, -0.88, 0.165), m_dark, parent=g_te)
+    for y in (-1.07, -0.69):
+        make_box(f"CalaixPla{y}", (1.24, 0.025, 0.17), (0, y, 0.24), m_dark, parent=g_te)
+    for x in (-0.61, 0.61):
+        make_box(f"CalaixCostat{x}", (0.025, 0.36, 0.17), (x, -0.88, 0.24), m_dark, parent=g_te)
+    for i in range(5):
+        make_box(f"TelaPlegada{i}", (amp, 0.27 - 0.012 * (i % 2), 0.024), (0.006 * (i % 3), -0.88 + 0.008 * (i % 2), 0.195 + i * 0.027), m_cloth, parent=g_te, bevel=0.010)
 
-    n_pairs = 17
-    def build_warp_group(name, y_pivot, z_pivot, y_end, x_offset):
-        grp = add_empty(name, (0.0, y_pivot, z_pivot), parent=g_ordit)
-        dy = y_end - y_pivot
-        for i in range(n_pairs):
-            x = -0.74 + i * (1.48 / (n_pairs - 1)) + x_offset
-            make_rod_between(f"{name}_Fil_{i}", (x, 0.0, 0.0), (x, dy, 0.0), 0.0028, m_warp, verts=6, parent=grp)
-        return grp
-
-    g_ord_par_darr = build_warp_group("OrditParellDarr", 0.76, 0.945, 0.32, -0.021)
-    g_ord_par_dav = build_warp_group("OrditParellDav", -0.44, 0.945, 0.32, -0.021)
-    g_ord_imp_darr = build_warp_group("OrditImparellDarr", 0.76, 0.945, 0.32, 0.021)
-    g_ord_imp_dav = build_warp_group("OrditImparellDav", -0.44, 0.945, 0.32, 0.021)
-
-    # --- 5. LLIÇOS PENJATS EN RODETES I ACCIONATS PER TREPITJADORS DE LLIÇ ---
-    g_llicos = add_empty("Llicos")
-    for px in (-0.42, 0.42):
-        make_cyl(f"CorroLlic_{px}", 0.065, 0.052, (px, 0.32, 1.72), m_wood, rot=(0, math.pi / 2, 0), parent=g_llicos)
-        make_rod_between(f"CorretjaLlic_{px}", (px, 0.28, 1.72), (px, 0.28, 1.18), 0.008, m_leather, verts=6, parent=g_llicos)
-        make_rod_between(f"CorretjaLlic2_{px}", (px, 0.36, 1.72), (px, 0.36, 1.18), 0.008, m_leather, verts=6, parent=g_llicos)
-
-    palanques = []
-    for idx, (cx, cy_llic) in enumerate(((-0.18, 0.28), (0.18, 0.36))):
-        pal = add_empty(f"PalancaTrepitjador_{idx}", (cx, -0.28, 0.42), parent=g_llicos)
-        make_box(f"PalBarra_{idx}", (0.032, 0.66, 0.040), (0.0, 0.32, 0.0), m_wood_dark, parent=pal, bevel=0.003)
-        make_cyl(f"CorroSeguidor_{idx}", 0.024, 0.038, (0.0, 0.18, 0.028), m_brass, rot=(0, math.pi / 2, 0), verts=14, parent=pal)
-        palanques.append(pal)
-
-    def build_heddle_frame(name, y_pos, x_off):
-        hf = add_empty(name, (0.0, y_pos, 0.945), parent=g_llicos)
-        make_box(f"{name}_BarSup", (1.62, 0.024, 0.035), (0.0, 0.0, 0.25), m_wood, parent=hf, bevel=0.003)
-        make_box(f"{name}_BarInf", (1.62, 0.024, 0.035), (0.0, 0.0, -0.25), m_wood, parent=hf, bevel=0.003)
-        for sx in (-0.79, 0.79):
-            make_box(f"{name}_Costat_{sx}", (0.025, 0.024, 0.50), (sx, 0.0, 0.0), m_wood, parent=hf, bevel=0.003)
-        make_cyl(f"{name}_TirantInf", 0.008, 0.28, (0.0, 0.0, -0.39), m_iron, verts=8, parent=hf, bevel=0.0)
-        for k in range(n_pairs):
-            kx = -0.74 + k * (1.48 / (n_pairs - 1)) + x_off
-            make_cyl(f"{name}_Filferro_{k}", 0.0024, 0.48, (kx, 0.0, 0.0), m_steel, verts=6, parent=hf, bevel=0.0)
-            make_sphere(f"{name}_Ullet_{k}", 0.0072, (kx, 0.0, 0.0), m_brass, segs=8, rings=6, parent=hf)
-        return hf
-
-    g_llic1 = build_heddle_frame("Llic1", 0.28, -0.021)
-    g_llic2 = build_heddle_frame("Llic2", 0.36, 0.021)
-
-    # --- 6. BATÀ BASCULANT, PINTA METÀL·LICA (44 PUES) I BIELES FORJADES AMB BRIDES ---
-    g_bata = add_empty("Bata", (0.0, -0.18, 1.82))
-    for sx in (-0.88, 0.88):
-        make_box(f"EspasaBata_{sx}", (0.052, 0.062, 1.00), (sx, 0.0, -0.48), m_wood_dark, parent=g_bata, bevel=0.006)
-        make_cyl(f"PernBataSup_{sx}", 0.022, 0.14, (sx, 0.0, 0.0), m_iron, rot=(0, math.pi / 2, 0), verts=14, parent=g_bata)
-        make_box(f"UllBataInf_{sx}", (0.062, 0.068, 0.068), (sx, -0.02, -0.92), m_iron, parent=g_bata, bevel=0.004)
-        make_cyl(f"PernBataInf_{sx}", 0.019, 0.125, (sx, -0.02, -0.92), m_brass, rot=(0, math.pi / 2, 0), verts=14, parent=g_bata)
-
-    make_box("PistaBata", (2.82, 0.14, 0.048), (0.0, -0.02, -0.935), m_wood, parent=g_bata, bevel=0.006)
-    make_box("PassamaPinta", (1.84, 0.052, 0.052), (0.0, 0.0, -0.66), m_wood, parent=g_bata, bevel=0.006)
-    make_box("BasePinta", (1.72, 0.040, 0.030), (0.0, 0.0, -0.895), m_brass, parent=g_bata, bevel=0.003)
-    for r in range(44):
-        rx_pua = -0.80 + r * (1.60 / 43.0)
-        make_box(f"PuaPinta_{r}", (0.0042, 0.013, 0.21), (rx_pua, 0.0, -0.78), m_steel, parent=g_bata, bevel=0.0)
-
-    # Caixes de llançadora amb vareta guia d'acer i tac mòbil de cuir (picker)
-    for side_n, sx, sign in (("Esq", -1.22, -1), ("Dreta", 1.22, 1)):
-        make_box(f"CaixaDarr_{side_n}", (0.34, 0.022, 0.095), (sx, 0.045, -0.875), m_wood_dark, parent=g_bata)
-        make_box(f"CaixaDav_{side_n}", (0.34, 0.020, 0.068), (sx, -0.085, -0.885), m_wood_dark, parent=g_bata)
-        make_box(f"CaixaTapa_{side_n}", (0.024, 0.14, 0.095), (sign * 1.39, -0.02, -0.875), m_brass, parent=g_bata, bevel=0.003)
-        make_cyl(f"VaretaGuia_{side_n}", 0.007, 0.34, (sx, -0.02, -0.845), m_steel, rot=(0, math.pi / 2, 0), verts=10, parent=g_bata, bevel=0.0)
-
-    # Bieles forjades d'acer amb brides de llautó als dos caps
-    biela_objs = []
-    for sx in (-0.88, 0.88):
-        br = add_empty(f"Biela_{sx}", (sx, y_main, z_main - 0.11))
-        make_cyl(f"BielaBarra_{sx}", 0.017, 1.0, (0.0, 0.0, 0.50), m_steel, verts=12, parent=br, bevel=0.0)
-        make_box(f"BielaCapInf_{sx}", (0.046, 0.056, 0.065), (0.0, 0.0, 0.015), m_brass, parent=br, bevel=0.004)
-        make_box(f"BielaCapSup_{sx}", (0.044, 0.052, 0.058), (0.0, 0.0, 0.985), m_brass, parent=br, bevel=0.004)
-        biela_objs.append((br, sx))
-
-    # --- 7. IMPULSORS MECÀNICS AMB POLINES SOTA LA PISTA, MOLL ESPIRAL I LLANÇADORA ---
-    g_imp_esq = add_empty("ImpulsorEsq", (-1.18, y_cam, z_cam))
-    make_box("EspasaImpEsq", (0.036, 0.044, 0.52), (-0.06, 0.0, 0.24), m_wood_dark, parent=g_imp_esq, bevel=0.004)
-    make_box("TacImpEsq", (0.062, 0.052, 0.064), (-0.04, 0.06, 0.46), m_leather, parent=g_imp_esq, bevel=0.004)
-    make_cyl("PolinaImpEsq", 0.032, 0.024, (-0.10, 0.0, 0.08), m_brass, rot=(0, math.pi / 2, 0), verts=14, parent=g_imp_esq)
-    _make_helix_spring("MollRetornEsq", (-1.04, -0.18, 0.62), (-1.22, -0.10, 0.68), 0.016, 7, 0.0032, m_steel, parent=g_eix)
-
-    g_imp_dret = add_empty("ImpulsorDret", (1.18, y_cam, z_cam))
-    make_box("EspasaImpDret", (0.036, 0.044, 0.52), (0.06, 0.0, 0.24), m_wood_dark, parent=g_imp_dret, bevel=0.004)
-    make_box("TacImpDret", (0.062, 0.052, 0.064), (0.04, 0.06, 0.46), m_leather, parent=g_imp_dret, bevel=0.004)
-    make_cyl("PolinaImpDret", 0.032, 0.024, (0.10, 0.0, 0.08), m_brass, rot=(0, math.pi / 2, 0), verts=14, parent=g_imp_dret)
-    _make_helix_spring("MollRetornDret", (1.04, -0.18, 0.62), (1.22, -0.10, 0.68), 0.016, 7, 0.0032, m_steel, parent=g_eix)
-
-    g_llanc = make_shuttle("Llancadora", (-1.12, -0.02, -0.885), m_wood_dark, m_steel, m_weft, scale=1.0, parent=g_bata)
-    g_trama_activa = make_box("TramaActiva", (1.44, 0.011, 0.011), (0.0, -0.02, -0.885), m_weft, parent=g_bata, bevel=0.0)
-
-    # --- 8. TELA TEIXIDA SOBRE CORRÓ DE PIT (ZERO Z-FIGHTING!), TREMPADOR I PLEGADOR ---
-    g_tela = add_empty("Tela")
-    # Corró de pit polit per sobre de BigaPitDavant (Z=0.88+0.041=0.921; corró centrat a Z=0.925, R=0.024 -> cim 0.949)
-    make_cyl("CorroPitPolit", 0.024, 1.82, (0.0, -0.80, 0.925), m_steel, rot=(0, math.pi / 2, 0), verts=18, parent=g_tela)
-    make_box("TelaPlana", (1.52, 0.39, 0.012), (0.0, -0.625, 0.946), m_cloth, parent=g_tela, bevel=0.002)
-    # Trempador (temple bar) de llautó amb pues als costats per mantenir l'amplada del teixit
-    make_box("TrempadorBarra", (1.58, 0.026, 0.016), (0.0, -0.455, 0.960), m_brass, parent=g_tela, bevel=0.002)
-    for sx in (-0.76, 0.76):
-        make_box(f"TrempadorCap_{sx}", (0.055, 0.060, 0.024), (sx, -0.455, 0.962), m_iron, parent=g_tela, bevel=0.002)
-    for ti in range(6):
-        make_box(f"LlistaTrama_{ti}", (1.51, 0.010, 0.014), (0.0, -0.485 - ti * 0.046, 0.948), m_weft, parent=g_tela, bevel=0.0)
-    make_box("TelaBaixada", (1.52, 0.012, 0.25), (0.0, -0.818, 0.80), m_cloth, rot=(0.24, 0, 0), parent=g_tela, bevel=0.002)
-    make_cyl("PlegadorTelaNucli", 0.045, 2.14, (0.0, -0.70, 0.66), m_wood_dark, rot=(0, math.pi / 2, 0), parent=g_tela)
-    make_cyl("PlegadorTelaCoto", 0.115, 1.54, (0.0, -0.70, 0.66), m_cloth, rot=(0, math.pi / 2, 0), parent=g_tela)
-    make_gear("RodaTela", 0.115, 0.024, 18, (-0.92, -0.70, 0.66), m_brass, mat_hub=m_iron, axis="X", parent=g_tela)
-
-    # --- 9. TEIXIDORA VIGILANT EL TELER MECÀNIC A ESCALA REAL ---
-    worker = make_worker("VigilantCartwright", (-0.88, -1.24, 0.14), facing_yaw=math.pi * 0.14, scale=1.0, role="weaver")
+    # --- 10. PERSONA QUE VIGILA (no toca el teler) ---
+    ov = make_worker("Vigilant", (1.36, -1.66, 0.14), facing_yaw=0.62, scale=1.0, role="piecer")
+    for costat, sg in (("l", -1), ("r", 1)):
+        resol_membre(ov[f"{costat}_sh"], ov[f"{costat}_elb"], (sg * 0.165, 0, 0.39), (sg * 0.05, -0.17, 0.02), 0.27, 0.255, (sg * 1.0, -0.5, 0))
 
     def apply_pose(p):
-        st = eval_cartwright_state(p)
-        g_main_shaft.rotation_euler = (st["ang_main"], 0.0, 0.0)
-        g_loom_pulley.rotation_euler = (st["ang_main"], 0.0, 0.0)
-        g_flywheel.rotation_euler = (st["ang_main"], 0.0, 0.0)
-        g_top_pulley.rotation_euler = (st["ang_main"] * 0.86, 0.0, 0.0)
-        g_cam_shaft.rotation_euler = (-st["ang_cam"], 0.0, 0.0)
+        s = estat(p)
+        eix.rotation_euler = (TAU * p, 0, 0)
+        cal.rotation_euler = (TAU * p, 0, 0)
+        boja.rotation_euler = (-TAU * p, 0, 0)
+        cig.rotation_euler = (-2 * TAU * p, 0, 0)
+        moli.rotation_euler = (-TAU * p * r_p / r_m, 0, 0)
+        # L'eix lateral avança una dent (1/12 de volta) per cicle; els corrons, gairebé res
+        lat.rotation_euler = (0, TAU * p / 12, 0)
+        rodes[0].rotation_euler = (TAU * p / 12 / 40, 0, 0)
+        rodes[1].rotation_euler = (TAU * p / 12 / 40, 0, 0)
+        raspalls[0].rotation_euler = (TAU * p / 18, 0, 0)
+        raspalls[1].rotation_euler = (-TAU * p / 18, 0, 0)
 
-        rx_bata = 0.25 - 0.48 * st["beat"]
-        g_bata.rotation_euler = (rx_bata, 0.0, 0.0)
+        th = s["bata"]
+        bat.rotation_euler = (th, 0, 0)
+        py, pz = s["pern"]
+        for b, sx in zip(bieles, (-1, 1)):
+            estira(b, (sx * 0.66, py, pz), (sx * 0.66, Y_PIV - H_BIELA * math.sin(th), Z_PIV + H_BIELA * math.cos(th)))
 
-        # Bieles connectant exactament la manovella (Y=-0.34, Z=0.60, r=0.11) amb el pern inferior del batà (offset (0,-0.02,-0.92))
-        c_ang = st["ang_main"]
-        cy = y_main + 0.11 * math.sin(c_ang)
-        cz = z_main - 0.11 * math.cos(c_ang)
-        py_bata = -0.18 - 0.92 * math.sin(rx_bata) - 0.02 * math.cos(rx_bata)
-        pz_bata = 1.82 - 0.92 * math.cos(rx_bata) + 0.02 * math.sin(rx_bata)
-        dy_b = py_bata - cy
-        dz_b = pz_bata - cz
-        len_b = math.sqrt(dy_b * dy_b + dz_b * dz_b)
-        ang_b = math.atan2(-dy_b, dz_b)
-        for br, sx in biela_objs:
-            br.location = (sx, cy, cz)
-            br.rotation_euler = (ang_b, 0.0, 0.0)
-            br.scale = (1.0, 1.0, len_b)
+        for k in (0, 1):
+            dz = 0.055 * s["calada"] * (1 if k == 0 else -1)
+            marcs[k].location = (0, Y_LLIC[k], Z_ORDIT + dz)
+            capes[k][0].rotation_euler = (-math.atan2(dz, PY - Y_LLIC[k]), 0, 0)
+            capes[k][1].rotation_euler = (math.atan2(dz, Y_LLIC[k] - Y_VORA), 0, 0)
+            pedals[k].rotation_euler = (-math.atan2(dz, arm_l[k]), 0, 0)
+            costat = -1 if k == 0 else 1
+            for c, sx in zip(corretges[k], (-1, 1)):
+                estira(c, (sx * 0.24, Y_LLIC[k], Z_ORDIT + dz + 0.18), (sx * 0.24, -0.10 + costat * 0.040, 1.49))
+            estira(tirants[k], (0, Y_LLIC[k], Z_ORDIT + dz - 0.18), (pedals[k].location.x, Y_LLIC[k], 0.44 + dz))
+        corro_sup.rotation_euler = (-0.055 * s["calada"] / 0.040, math.pi / 2, 0)
 
-        dz_heddle = 0.095 * st["shed"]
-        g_llic1.location = (0.0, 0.28, 0.945 + dz_heddle)
-        g_llic2.location = (0.0, 0.36, 0.945 - dz_heddle)
-        palanques[0].rotation_euler = (-0.15 * st["shed"], 0.0, 0.0)
-        palanques[1].rotation_euler = (0.15 * st["shed"], 0.0, 0.0)
+        rot = Matrix.Rotation(th, 3, "X")
+        for sx in (-1, 1):
+            molls[sx].rotation_euler = (-math.atan2(z_moll(p, sx, Y_EIX) - Z_ANC, Y_ANC - Y_EIX), 0, 0)
+            caiguda = (Z_EIX + R_MAX - Z_EIX - r_tir(p, sx)) * (Y_ANC - Y_CORD) / (Y_ANC - Y_EIX)
+            tx = sx * (0.985 - caiguda)
+            tacs[sx].location = (tx, -0.052, H_PUA + 0.018)
+            pol = rot @ Vector((sx * 0.565, -0.10, H_PUA - 0.070)) + Vector((0, Y_PIV, Z_PIV))
+            estira(cords[sx][0], (sx * X_MOLL, Y_CORD, z_moll(p, sx, Y_CORD)), pol)
+            estira(cords[sx][1], (sx * 0.545, -0.122, H_PUA - 0.050), (tx, -0.122, H_PUA + 0.032))
 
-        ang_par_darr = math.atan2(dz_heddle, 0.44)
-        ang_par_dav = -math.atan2(dz_heddle, 0.76)
-        g_ord_par_darr.rotation_euler = (-ang_par_darr, 0.0, 0.0)
-        g_ord_par_dav.rotation_euler = (-ang_par_dav, 0.0, 0.0)
-        g_ord_imp_darr.rotation_euler = (ang_par_darr, 0.0, 0.0)
-        g_ord_imp_dav.rotation_euler = (ang_par_dav, 0.0, 0.0)
-
-        g_imp_esq.rotation_euler = (0.0, 0.34 * st["kick_l"], 0.0)
-        g_imp_dret.rotation_euler = (0.0, -0.34 * st["kick_r"], 0.0)
-        g_llanc.location = (st["shuttle_x"], -0.02, -0.885)
-        vis_x = max(0.05, min(1.0, abs(st["shuttle_x"]) / 0.85))
-        g_trama_activa.scale = (vis_x, 1.0, 1.0)
-
-        # Teixidora supervisant la tela i els engranatges
-        set_worker_pose(
-            worker,
-            torso_rot=(0.10 + 0.03 * math.sin(2.0 * math.pi * p), 0.0, 0.0),
-            head_rot=(-0.12, 0.0, -0.18 + 0.06 * math.sin(2.0 * math.pi * p)),
-            l_sh=(0.68, 0.0, -0.08),
-            l_elb=(-0.58, 0.0, 0.0),
-            r_sh=(0.82, -0.08, 0.14),
-            r_elb=(-0.62, 0.0, 0.0),
-        )
+        llanc.location = (s["x"], -0.052, H_PUA + 0.008)
+        x0 = -s["sentit"] * 0.485
+        x1 = max(-0.485, min(0.485, s["x"]))
+        if s["q"] < 0.30:
+            x1 = x0 + s["sentit"] * 0.001
+        estira(trama, (x0, -0.052, H_PUA + 0.004), (x1, -0.052, H_PUA + 0.004))
+        ov["head"].rotation_euler = (-0.22, 0, 0.22 * math.sin(TAU * p))
 
     if animate:
         scene = bpy.context.scene
-        scene.frame_start = 1
-        scene.frame_end = 60
-        worker_objs = [worker["torso"], worker["head"], worker["l_sh"], worker["l_elb"], worker["r_sh"], worker["r_elb"]]
-        anim_objs = [
-            g_main_shaft,
-            g_loom_pulley,
-            g_flywheel,
-            g_top_pulley,
-            g_cam_shaft,
-            g_bata,
-            g_llic1,
-            g_llic2,
-            g_ord_par_darr,
-            g_ord_par_dav,
-            g_ord_imp_darr,
-            g_ord_imp_dav,
-            g_imp_esq,
-            g_imp_dret,
-            g_llanc,
-            g_trama_activa,
-        ] + palanques + [b for b, _ in biela_objs] + worker_objs
+        scene.frame_start, scene.frame_end = 1, 60
+        mobils = [eix, cal, boja, cig, moli, lat, *rodes, *raspalls, bat, *bieles, *marcs, *pedals, corro_sup, *tirants,
+                  *[c for par in corretges for c in par], *[c for par in capes for c in par],
+                  *molls.values(), *tacs.values(), *[c for par in cords.values() for c in par], llanc, trama, ov["head"]]
         for fr in range(1, 61):
-            p = (fr - 1) / 60.0
-            apply_pose(p)
-            for o in anim_objs:
-                o.keyframe_insert(data_path="location", frame=fr)
-                o.keyframe_insert(data_path="rotation_euler", frame=fr)
-                o.keyframe_insert(data_path="scale", frame=fr)
-        set_linear_fcurves(anim_objs)
+            apply_pose((fr - 1) / 60.0)
+            for o in mobils:
+                for canal in ("location", "rotation_euler", "scale"):
+                    o.keyframe_insert(data_path=canal, frame=fr)
+        set_linear_fcurves(mobils)
     else:
-        apply_pose(0.20)
+        apply_pose(0.225)
 
-    setup_lighting(cam_loc=(3.28, -3.88, 2.38), target=(0.12, -0.18, 0.94), lens=38.0, mood="workshop")
+    cam = setup_lighting(cam_loc=(-3.85, -3.55, 2.16), target=(0.14, 0.10, 0.80), lens=37.0, mood="workshop")
+    for n, loc, en, mida in (("ClauEngranatges", (-3.4, -1.0, 3.4), 170.0, 2.6),):
+        ld = bpy.data.lights.new(n, "AREA")
+        ld.energy, ld.size, ld.color = en, mida, (1.0, 0.95, 0.86)
+        lo = bpy.data.objects.new(n, ld)
+        lo.location = loc
+        lo.rotation_euler = (Vector((0, 0, 0.7)) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+        link_obj(lo)
+    _ = cam
 
-    anchors = {
-        "transmissio": (1.40, -0.34, 0.86),
-        "eix": (0.85, -0.18, 0.48),
-        "llicos": (-0.20, 0.32, 1.22),
-        "llancadora": (-0.15, 0.04, 0.92),
-        "pinta": (0.50, 0.06, 1.08),
-        "ordit": (-0.52, 0.62, 0.95),
-        "tela": (-0.15, -0.60, 0.95),
-        "bastidor": (-1.04, 0.80, 1.48),
+    return {
+        "transmissio": (1.04, Y_EIX, z_m + 0.10),
+        "eix": (-0.20, Y_EIX, Z_EIX),
+        "molls": (-X_MOLL, -0.10, 0.77),
+        "llicos": (-0.30, Y_LLIC[0], Z_ORDIT + 0.17),
+        "llancadora": (-0.82, -0.47, Z_ORDIT + 0.03),
+        "pinta": (0.05, -0.42, Z_ORDIT + 0.16),
+        "ordit": (-0.30, yb - 0.05, 1.10),
+        "avanc": (X_LAT, PY, Z_ROD),
+        "tela": (0.05, -0.95, Z_ORDIT),
+        "bastidor": (-PX, -PY, 1.45),
+        "avanc2": (X_LAT, -PY, Z_ROD),
     }
-    return anchors
 
 
 def main():
     glb_only = "--glb-only" in sys.argv
+    pts = None
     if not glb_only:
         anc = build_cartwright_scene(animate=False)
-        render_image(os.path.join(OUT_DIR, "cartwright-muntada.png"), res_x=1200, res_y=760, samples=32)
+        bpy.context.view_layer.update()
         pts = project_anchors(anc)
-        render_closeup(
-            os.path.join(OUT_DIR, "cartwright-detall.png"),
-            cam_loc=(2.68, -2.18, 1.24),
-            target=(0.76, -0.20, 0.62),
-            lens=44.0,
-            samples=28,
-        )
-
-    anc_glb = build_cartwright_scene(animate=True)
-    export_glb_and_meta(
-        "cartwright",
-        "cartwright.glb",
-        anc_glb,
-        extra_meta={"muntada_pct": pts} if not glb_only else None,
-    )
+        render_image(os.path.join(OUT_DIR, "cartwright-muntada.png"), res_x=1200, res_y=760, samples=40)
+        render_closeup(os.path.join(OUT_DIR, "cartwright-detall.png"), cam_loc=(-2.30, -1.70, 1.05), target=(-0.45, -0.62, 0.62), lens=38.0, samples=32)
+    anc = build_cartwright_scene(animate=True)
+    export_glb_and_meta("cartwright", "cartwright.glb", anc, extra_meta={"muntada_pct": pts} if pts else None)
 
 
 if __name__ == "__main__":

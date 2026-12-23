@@ -1253,7 +1253,7 @@
 
   /* ==================== RENDERS BLENDER + HALOS + LUPA MACRO ==================== */
   const BLENDER_N = 28;
-  const BLENDER_VER = '20261114-m2';
+  const BLENDER_VER = '20261223-telers';
   const FRAME_CACHE = {};
 
   function precarregaFrames(id) {
@@ -1270,16 +1270,17 @@
 
   const BLENDER_SPEC = {
     llancadora: {
-      lupa: [1066, 126, 673, 369, 'Lupa ×8 · Calada i passada'],
+      lupa: [1066, 126, 660, 372, 'Lupa ×8 · Calada i passada'],
       parts: {
-        ordit: [[634, 322, 114, 42]],
-        llancadora: [[673, 369, 66, 36]],
-        caixes: [[433, 315, 62, 42], [928, 362, 58, 40]],
-        cordill: [[637, 319, 86, 36]],
-        pinta: [[757, 348, 86, 40]],
-        tela: [[523, 412, 128, 52]],
-        bastidor: [[281, 223, 56, 72]],
-        llicos: [[636, 279, 108, 36]]
+        ordit: [[655, 330, 96, 38]],
+        llancadora: [[640, 376, 70, 34]],
+        caixes: [[388, 320, 58, 38], [912, 446, 78, 50]],
+        cordill: [[572, 312, 150, 96]],
+        pinta: [[730, 370, 104, 58]],
+        tela: [[540, 440, 200, 74]],
+        bastidor: [[302, 330, 44, 218]],
+        llicos: [[640, 280, 124, 44]],
+        pedals: [[580, 588, 70, 44]]
       }
     },
     jenny: {
@@ -1316,16 +1317,18 @@
       }
     },
     cartwright: {
-      lupa: [1066, 126, 606, 362, 'Lupa ×8 · Batuda i lleves 2:1'],
+      lupa: [128, 600, 519, 427, 'Lupa ×8 · Lleva, moll i tret', 62, -40],
       parts: {
-        transmissio: [[863, 485, 76, 84]],
-        eix: [[748, 534, 88, 54]],
-        llicos: [[618, 280, 110, 42]],
-        llancadora: [[586, 362, 66, 36]],
-        pinta: [[713, 350, 96, 42]],
-        ordit: [[607, 317, 118, 42]],
-        tela: [[478, 388, 126, 54]],
-        bastidor: [[551, 192, 92, 66]]
+        transmissio: [[883, 306, 84, 112]],
+        eix: [[676, 512, 104, 46]],
+        molls: [[480, 432, 96, 34]],
+        llicos: [[585, 338, 92, 50]],
+        llancadora: [[570, 446, 72, 40]],
+        pinta: [[705, 366, 108, 48]],
+        ordit: [[300, 300, 132, 124]],
+        avanc: [[264, 400, 44, 84], [662, 510, 62, 66]],
+        tela: [[812, 432, 112, 64]],
+        bastidor: [[690, 420, 42, 240]]
       }
     }
   };
@@ -1363,6 +1366,27 @@
       body += fibresHTML(-46, 2, -6, 2, wStart, thick + 3.5, mDraw * 0.9);
       body += filTorcutHTML(-6, 2, 62, 2, s.spindleAngle * 0.45, afterDraft ? 1.45 : 0.95, thick);
       body += `<text x="0" y="-36" text-anchor="middle" font-size="9" font-weight="800" fill="${afterDraft ? '#9e2d18' : '#6f4e28'}">${afterDraft ? 'Corrons aturats: fi!' : p < 0.36 ? 'Carro surt: estira' : 'Retorn: plega al fus'}</text>`;
+    } else if (id === 'cartwright') {
+      // Costat esquerre: la lleva en espiral carrega la ballesta i, en caure, estira el cordill del tac
+      const carrega = RI.CARTWRIGHT_GEOMETRIA.carregaMoll;
+      const r = (q) => 8 + 14 * carrega(q, -1);
+      const cx = -22, cy = 40, ax = -60, ay = 25;
+      const yb = cy - r(p) - 3.6, yf = ay + (yb - ay) * 1.9, d = yf - (ay + (cy - 25.6 - ay) * 1.9);
+      const tac = -46 + d, xs = -22 + (clamp((s.x + 325) / 650, 0, 1)) * 142;
+      let cam = '';
+      for (let i = 0; i <= 96; i++) {
+        const th = i / 96 * Math.PI * 2, q = r(p + 0.25 - i / 96);
+        cam += `${i ? 'L' : 'M'}${f1(cx + q * Math.cos(th))} ${f1(cy - q * Math.sin(th))}`;
+      }
+      const tret = p >= 0.15 && p < 0.30;
+      body += `<rect x="-74" y="-11" width="148" height="6" fill="#8d5d2e" stroke="${INK}" stroke-width="1"/>`;
+      body += `<path d="M${f1(tac + 4)} -3H12Q17 -3 17 2V${f1(yf)}" fill="none" stroke="#a5824e" stroke-width="2.4"/><circle cx="12" cy="2" r="5" fill="#d8a63d" stroke="${INK}" stroke-width="1.3"/>`;
+      body += `<path d="M${ax} ${ay}L${cx} ${f1(yb)}L18 ${f1(yf)}" fill="none" stroke="#4f6f8c" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="${ax - 6}" y="${ay - 7}" width="12" height="14" rx="2" fill="#464c52"/>`;
+      body += `<path d="${cam}Z" fill="#d8a63d" stroke="${INK}" stroke-width="1.5"/><circle cx="${cx}" cy="${cy}" r="3.4" fill="#464c52"/>`;
+      body += `<circle cx="${cx}" cy="${f1(yb)}" r="3.6" fill="#fffdf7" stroke="${INK}" stroke-width="1.4"/>`;
+      body += `<g transform="translate(${f1(xs)},-17)"><polygon points="-16,0 -8,-6 8,-6 16,0 8,6 -8,6" fill="#6d4323" stroke="${INK}" stroke-width="1.3"/><rect x="-6" y="-2.5" width="12" height="5" rx="2" fill="#d9482b"/></g>`;
+      body += `<rect x="${f1(tac - 4)}" y="-26" width="8" height="24" rx="2" fill="#5b371f" stroke="${INK}" stroke-width="1.2"/>`;
+      body += `<text x="0" y="-38" text-anchor="middle" font-size="9" font-weight="800" fill="${tret ? '#9e2d18' : '#6f4e28'}">${tret ? 'El moll es dispara!' : 'La lleva carrega el moll'}</text>`;
     } else {
       const shed = s.shed != null ? s.shed : Math.sin(p * Math.PI * 2);
       const shxNorm = s.x != null ? s.x / 325 : Math.sin(p * Math.PI * 2);
@@ -1378,7 +1402,7 @@
       body += `<line x1="-22" y1="0" x2="${f1(shx)}" y2="0" stroke="#c23b22" stroke-width="3.2" stroke-linecap="round"/>`;
       body += `<g transform="translate(${f1(shx)}, 0)"><polygon points="-16,0 -8,-6 8,-6 16,0 8,6 -8,6" fill="#6d4323" stroke="${INK}" stroke-width="1.3"/><rect x="-6" y="-2.5" width="12" height="5" rx="2" fill="#d9482b"/></g>`;
       body += `<line x1="${f1(reedX)}" y1="-34" x2="${f1(reedX)}" y2="34" stroke="#39444d" stroke-width="3.5" stroke-dasharray="4 3"/>`;
-      body += `<text x="0" y="-36" text-anchor="middle" font-size="8.8" font-weight="800" fill="#6f4e28">${id === 'cartwright' ? 'Lleva 2:1 bat la trama' : 'Calada i vol de trama'}</text>`;
+      body += `<text x="0" y="-36" text-anchor="middle" font-size="8.8" font-weight="800" fill="#6f4e28">Calada i vol de trama</text>`;
     }
     return body;
   }
@@ -1386,7 +1410,7 @@
   function svgBlenderMachine(id) {
     precarregaFrames(id);
     const sp = BLENDER_SPEC[id];
-    const [lx, ly, ax, ay, lbl] = sp.lupa;
+    const [lx, ly, ax, ay, lbl, x0 = -58, y0 = 44] = sp.lupa;
     let halos = '';
     for (const [part, list] of Object.entries(sp.parts)) {
       halos += `<g data-part="${part}">`;
@@ -1399,7 +1423,7 @@
       <image id="tx-frame-bg" x="0" y="0" width="1200" height="760" href="img/moviment/${id}-00.webp?v=${BLENDER_VER}" preserveAspectRatio="xMidYMid slice"/>
       ${halos}
       <g id="tx-lupa" transform="translate(${lx}, ${ly})">
-        <line x1="-58" y1="44" x2="${f1(ax - lx)}" y2="${f1(ay - ly)}" stroke="#b45309" stroke-width="2.4" stroke-dasharray="6 5" opacity=".82"/>
+        <line x1="${x0}" y1="${y0}" x2="${f1(ax - lx)}" y2="${f1(ay - ly)}" stroke="#b45309" stroke-width="2.4" stroke-dasharray="6 5" opacity=".82"/>
         <circle cx="${f1(ax - lx)}" cy="${f1(ay - ly)}" r="7" fill="rgba(217,119,6,.35)" stroke="#b45309" stroke-width="2"/>
         <circle cx="0" cy="0" r="72" fill="#fffdf7" stroke="#8d5d2e" stroke-width="5.5"/>
         <clipPath id="clip-lupa-${id}"><circle cx="0" cy="0" r="68"/></clipPath>
@@ -1454,14 +1478,15 @@
       ['bastidor', 540, 520, 540, 466]
     ],
     llancadora: [
-      ['ordit', 775, 118, 634, 322],
-      ['llicos', 495, 118, 636, 279],
-      ['caixes', 195, 290, 433, 315],
-      ['llancadora', 690, 575, 673, 369],
-      ['pinta', 980, 355, 757, 348],
-      ['cordill', 310, 148, 637, 319],
-      ['tela', 270, 565, 523, 412],
-      ['bastidor', 165, 185, 281, 223]
+      ['llicos', 640, 110, 660, 262],
+      ['ordit', 850, 215, 690, 335],
+      ['pinta', 1040, 330, 790, 372],
+      ['llancadora', 1050, 560, 650, 380],
+      ['caixes', 170, 330, 370, 318],
+      ['cordill', 400, 145, 486, 222],
+      ['tela', 200, 520, 400, 398],
+      ['pedals', 670, 650, 590, 590],
+      ['bastidor', 150, 200, 296, 240]
     ],
     jenny: [
       ['metxes', 225, 590, 492, 467],
@@ -1488,14 +1513,16 @@
       ['bastidor', 110, 415, 193, 400]
     ],
     cartwright: [
-      ['transmissio', 1020, 470, 863, 485],
-      ['eix', 935, 625, 748, 534],
-      ['llicos', 495, 118, 618, 280],
-      ['llancadora', 645, 645, 586, 362],
-      ['pinta', 975, 345, 713, 350],
-      ['ordit', 785, 125, 607, 317],
-      ['tela', 235, 515, 478, 388],
-      ['bastidor', 265, 145, 551, 192]
+      ['transmissio', 940, 130, 890, 250],
+      ['eix', 560, 655, 640, 530],
+      ['molls', 300, 555, 455, 425],
+      ['llicos', 560, 105, 575, 320],
+      ['llancadora', 400, 640, 545, 452],
+      ['pinta', 760, 150, 735, 352],
+      ['ordit', 190, 110, 280, 250],
+      ['avanc', 130, 480, 264, 384],
+      ['tela', 1010, 640, 830, 440],
+      ['bastidor', 380, 130, 480, 232]
     ]
   };
 
@@ -1528,11 +1555,11 @@
 
   const MODELS = {
     roda: 'Roda manual de fus · tall lateral animat',
-    llancadora: 'Llançadora volant de Kay · seqüència 3D real i lupa macro',
+    llancadora: 'Teler manual amb la llançadora volant de Kay · seqüència 3D i lupa',
     jenny: 'Spinning Jenny (Lowry) · seqüència 3D real i lupa macro',
     water: 'Water Frame d’Arkwright · seqüència 3D real i lupa macro',
     mula: 'Mula de Crompton (24 fusos) · seqüència 3D real i lupa macro',
-    cartwright: 'Teler mecànic de Cartwright · seqüència 3D real i lupa macro'
+    cartwright: 'Teler de Cartwright · segons el gravat de Barlow'
   };
 
   RI.TEXTIL_DIBUIX = { svg, anima, ETIQUETES, MODELS };

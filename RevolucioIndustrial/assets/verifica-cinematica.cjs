@@ -34,6 +34,7 @@ assert.equal(states.roda(1).output,1);assert.equal(states.jenny(1).output,8);
 assert.equal(states.mula(1).output,6);assert.equal(states.llancadora(1).rows,2);
 context.RI.svg=(s)=>s;context.RI.fletxa=()=>'';
 context.document={querySelector:()=>null};
+context.Image=class{};
 for(const file of ['materials.js','textil-cartwright.js','textil-dibuix.js'])vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../js/'+file),'utf8'),context);
 let geometrySamples=0;
 for(const id of ['roda','llancadora','jenny','water','mula','cartwright']){
@@ -69,8 +70,17 @@ for(let i=0;i<=1000;i++){
     }
   }else if(Math.abs(s.shed)<.5)assert(Math.abs(s.x)-28>273,'shuttle must park clear of closing shed');
 }
+const carrega=context.RI.CARTWRIGHT_GEOMETRIA.carregaMoll;
+for(const [costat,tret] of [[-1,.15],[1,.65]]){
+  const abans=states.cartwright(tret-.001),despres=states.cartwright(tret+.02);
+  assert(carrega(tret-.001,costat)>.99,'el moll ha d’estar carregat just abans del tret');
+  assert(carrega(tret+.02,costat)<.01,'el moll s’ha de disparar de cop');
+  assert(Math.abs(abans.shed)>.999,'la calada ha d’estar oberta quan es dispara el moll');
+  assert(Math.sign(abans.x)===costat&&(despres.x-abans.x)*costat<0,'la llançadora ha de sortir de la caixa del moll que es dispara');
+  for(let i=21;i<1000;i++)assert(carrega(tret+i/1000,costat)>=carrega(tret+(i-1)/1000,costat)-1e-9,'la lleva ha de carregar el moll sense retrocedir');
+}
 assert.equal(states.cartwright(1).rows,2);
 assert.equal(states.cartwright(.9999).rows,2,'slider endpoint must display both completed picks');
 const powered=context.RI.TEXTIL_DIBUIX.svg('cartwright');
 assert(!powered.includes('data-part="cordill"'),'power loom must not retain the manual hand cord');
-console.log(JSON.stringify({samples,poweredLoomSamples:1001,geometrySamples,checks:'shed, timing, nip direction, stopped rollers, winding, guides, SVG 2D parts, NaN-free frames, crank rod, cam contact, gearing'}));
+console.log(JSON.stringify({samples,poweredLoomSamples:1001,geometrySamples,checks:'shed, timing, nip direction, stopped rollers, winding, guides, SVG 2D parts, NaN-free frames, crank rod, cam contact, gearing, spring release'}));

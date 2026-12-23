@@ -9,7 +9,7 @@ RI.ILLUSTRACIONS = {
   jenny: 'img/illustration-jenny.webp',
   water: 'img/illustration-water.webp',
   mula: 'img/illustration-mula.webp',
-  cartwright: 'img/illustration-cartwright.webp',
+  cartwright: 'img/illustration-cartwright.webp?v=20261223-telers',
   rocket: 'img/illustration-rocket.webp',
   sembradora: 'img/illustration-sembradora.webp',
   arada: 'img/illustration-arada.webp',
@@ -24,7 +24,7 @@ RI.LAMINA_PARTS = {
   jenny:[['metxes',48,12,'Guia de metxa'],['pinca',48,23],['fusos',41,54],['roda',80,60],['corda',48,68]],
   water:[['metxa',47,12],['corrons',45,32],['aleta',44,63],['aigua',81,32,'Transmissió'],['aleta',47,80,'Banc de fusos']],
   mula:[['fileta',22,13],['corrons',23,29],['carro',56,75],['fus',53,54],['roda',83,46]],
-  cartwright:[['transmissio',89,60],['eix',48,83,'Eix i lleves'],['llicos',50,27],['pinta',51,47],['tela',48,62]],
+  cartwright:[['ordit',32,31],['llicos',50,37],['pinta',67,37],['transmissio',81,36],['llancadora',42,52],['eix',51,54,'Eix i lleves'],['tela',74,50],['avanc',58,64]],
   newcomen:[['balanci',50,12],['piston',24,40],['cilindre',26,48],['caldera',26,65],['bombamina',81,68]],
   watt:[['balanci',48,12],['piston',30,43],['cilindre',31,55],['condensador',45,71],['caldera',13,63]],
   rotativa:[['balanci',43,13],['cilindre',19,61],['biela',69,38],['volant',85,54],['regulador',55,42]],
@@ -50,7 +50,7 @@ Object.assign(RI.EXPLOTADES, {
   mula:{img:'img/exploded-mula.webp',parts:[
     ['fileta',25,15,null,'Guarda les metxes que s’han de filar.'],['corrons',43,35,null,'Estiren la fibra abans de torçar-la.'],['carro',59,80,null,'Avança i retrocedeix sobre rails.'],['fus',59,55,null,'Torceix i recull els fils.'],['roda',85,55,null,'Acciona el mecanisme.']]},
   cartwright:{img:'img/exploded-cartwright.webp',parts:[
-    ['transmissio',91,55,null,'Porta la força al teler.'],['eix',50,88,'Eix i lleves','Coordinen els moviments del teler.'],['llicos',52,15,null,'Obren el pas entre els fils d’ordit.'],['pinta',55,60,null,'Prem la trama contra la tela.'],['tela',62,75,null,'Recull el teixit.']]},
+    ['ordit',21,31,null,'Donen els fils llargs de la tela.'],['llicos',50,24,null,'Obren el pas entre els fils d’ordit.'],['pinta',62,40,null,'Prem la trama contra la tela.'],['transmissio',74,37,null,'Porta la força de fora.'],['avanc',43,61,null,'Fa avançar l’ordit i la tela.'],['molls',52,75,null,'Disparen la llançadora.'],['eix',62,76,'Eixos i lleves','Coordinen tots els moviments.'],['tela',83,62,null,'Surt teixida i cau plegada al calaix.']]},
   newcomen:{img:'img/exploded-newcomen.webp',parts:[
     ['balanci',48,10,null,'Transmet el vaivé a la bomba.'],['piston',25,30,null,'Baixa quan es crea el buit.'],['cilindre',25,49,null,'El vapor s’hi condensa.'],['caldera',11,75,null,'Produeix el vapor.'],['bombamina',83,70,null,'Extreu l’aigua de la mina.']]},
   watt:{img:'img/exploded-watt.webp',parts:[
@@ -68,7 +68,7 @@ Object.assign(RI.EXPLOTADES, {
   western:{img:'img/exploded-western.webp',parts:[
     ['maquina',52,52,'Calderes i màquina','Produeixen vapor i fan girar les pales.'],['roda',46,85,null,'Les pales empenyen l’aigua.'],['veles',76,28,null,'Ajuden a navegar amb el vent.']]}
 });
-for (const data of Object.values(RI.EXPLOTADES)) data.img += '?v=20261114-explotades2';
+for (const data of Object.values(RI.EXPLOTADES)) data.img += '?v=20261223-telers';
 
 RI.laminaHTML = function(e,mode){
   const mounted=mode==='muntada', data=mounted?e.laminaMuntada:e.explotada;

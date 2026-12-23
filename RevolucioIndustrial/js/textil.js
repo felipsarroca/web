@@ -12,14 +12,14 @@
         "durada": 18,
         "model": "Teler manual amb llançadora volant · dues passades alentides",
         "pregunta": "Com passes un fil entre centenars de fils sense tocar-lo?",
-        "intro": "Teixir és passar un fil (la <b>trama</b>) per entre els fils llargs (l’<b>ordit</b>). Abans la llançadora es passava de mà en mà; Kay la fa volar amb una estirada de cordill.",
+        "intro": "Teixir és passar un fil (la <b>trama</b>) per entre els fils llargs (l’<b>ordit</b>). Al teler manual de sempre, la llançadora es passava de mà en mà; Kay hi afegeix unes caixes i un cordill que la fan volar.",
         "fases": [
           {
             "fins": 0.18,
             "nom": "Obrir un pas",
-            "text": "Els lliços separen els fils de l’ordit. La llançadora ha de passar per aquest espai: la calada.",
+            "text": "El teixidor prem un pedal i els lliços separen els fils de l’ordit. La llançadora ha de passar per aquest espai: la calada.",
             "focus": [
-              "ordit",
+              "pedals",
               "llicos"
             ]
           },
@@ -93,6 +93,10 @@
           "llicos": {
             "nom": "Lliços",
             "text": "Els fils passen pels ullets dels lliços. En aixecar un grup i abaixar l’altre s’obre la calada per on passa la llançadora."
+          },
+          "pedals": {
+            "nom": "Pedals",
+            "text": "El teixidor els prem amb els peus, l’un després de l’altre, per moure els lliços."
           }
         },
         "real": {
@@ -118,7 +122,7 @@
         "clau": "Una persona pot passar la trama en teles més amples i teixir més de pressa: augmenta la necessitat de fil.",
         "batx": {
           "titol": "La innovació és el sistema d’impuls",
-          "text": "Kay no va inventar la barqueta: va afegir la pista de lliscament, les caixes laterals i els tacos accionats per cordill. Un sol teixidor podia treballar peces més amples. El guany variava segons la tela i el teler; no equival a una multiplicació universal per dos.",
+          "text": "Kay no va inventar cap teler ni la barqueta: al teler manual va afegir la pista de lliscament, les caixes laterals i els tacos accionats per cordill. Un sol teixidor podia treballar peces més amples. El guany variava segons la tela i el teler; no equival a una multiplicació universal per dos.",
           "font": "https://lancashiremuseumsstories.wordpress.com/2020/05/22/john-kay-and-the-flying-shuttle/",
           "fontNom": "Lancashire Museums · John Kay"
         },
@@ -537,7 +541,7 @@
     ]
   };
   cap.escenes.push(RI.CARTWRIGHT_ESCENA);
-  cap.repte.push({q:'Què aporta el teler mecànic respecte de la llançadora volant de Kay?',o:['Coordina mecànicament la calada, el pas de la trama i la batuda','Només afegeix una altra llançadora','Transforma la fibra en fil'],c:0,e:'La novetat és mecanitzar i coordinar les tres accions principals del teixit.'});
+  cap.repte.push({q:'Què aporta el teler mecànic respecte de la llançadora volant de Kay?',o:['Una força exterior mou la calada, la passada i la batuda','Només afegeix una altra llançadora','Transforma la fibra en fil'],c:0,e:'Kay accelera un gest del teixidor; Cartwright els mecanitza tots.'});
   cap.repte.push({tipus:'toca',esc:'cartwright',part:'eix',p:.1,q:'Toca l’eix i les lleves que coordinen el teler mecànic.',e:'El gir es transmet als òrgans de treball perquè actuïn en el moment adequat.'});
   for(const e of cap.escenes){
     e.svg=()=>RI.TEXTIL_DIBUIX.svg(e.id);

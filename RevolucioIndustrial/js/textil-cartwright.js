@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-/* Teler mecànic: principi horitzontal de les millores de Cartwright,
-   1787–1790. La data de 1785 identifica la primera patent, no aquest model. */
+/* Teler mecànic d'ordit horitzontal: forma segons Barlow (1878, fig. 259) i manovella segons
+   la patent de 1790 (Strickland, 1843). La data de 1785 identifica la primera patent, no aquest model. */
 (function(){
   'use strict';
   const TAU=Math.PI*2;
@@ -25,38 +25,46 @@
       angle,camAngle:-TAU*p,crank,rodEnd:[430,y,100],half,q,step,
       pickerLeft:half===0?kick:0,pickerRight:half===1?kick:0,
       weaving:q>=.30&&q<.60,rows:Number(p>=.5)+Number(p>=.999),wefts,
-      action:step===0?'Les lleves canvien els lliços i obren la calada':step===1?'La transmissió impulsa la llançadora':'La biela mou el batà i atapeeix la trama'};
+      action:step===0?'Les lleves canvien els lliços i obren la calada':step===1?'El moll es dispara i impulsa la llançadora':'La manovella porta la pinta contra la tela'};
   }
   RI.TEXTIL_ESTATS.cartwright=state;
   function camRadius(beta,sign){
     const phase=((beta-Math.PI/2)/TAU%1+1)%1;
     return 40+11*sign*state(phase).shed;
   }
-  RI.CARTWRIGHT_GEOMETRIA={state,camRadius};
+  /* Lleva en espiral que carrega el moll de la llançadora: puja a poc a poc i cau de cop.
+     Mateixa llei que r_tir a assets/blender/cartwright_3d.py. Retorna 0 (disparat) … 1 (carregat). */
+  function carregaMoll(p,costat){
+    const u=(((p-(costat<0?.15:.65))%1)+1)%1;
+    return u<.02?1-u/.02:Math.min(1,(u-.02)/.90);
+  }
+  RI.CARTWRIGHT_GEOMETRIA={state,camRadius,carregaMoll};
   RI.CARTWRIGHT_ESCENA={
     id:'cartwright',nom:'Teler mecànic',any:'1785 · patent',qui:'Edmund Cartwright',durada:18,
-    pregunta:'I si la màquina coordina les tres accions de teixir?',
-    intro:'Amb Kay, la persona encara mou el teler. Cartwright aplica <b>energia motriu</b> a la calada, la llançadora i la batuda. Un eix i les transmissions coordinen tot el cicle.',
-    model:'Principi del teler mecànic horitzontal · millores de 1787–1790',
-    innovacio:{abans:'La persona coordina mans i peus',ara:'Un mecanisme coordina el cicle de teixit'},
+    pregunta:'I si la màquina fa sola tots els moviments de teixir?',
+    intro:'Kay havia afegit un accessori al teler de sempre. <b>52 anys després</b>, Cartwright construeix una màquina nova: la força ve de fora i les lleves, els molls i els engranatges fan sols tot el cicle.',
+    model:'Teler mecànic horitzontal · segons el gravat de Barlow i la patent de 1790',
+    innovacio:{abans:'El teixidor fa cada moviment',ara:'La màquina els fa tots; la persona vigila'},
     fases:[
-      {fins:.15,nom:'Obrir la calada',text:'L’eix gira. Les lleves actuen sobre els lliços i separen els dos grups de fils.',focus:['eix','llicos']},
-      {fins:.30,nom:'Impulsar la llançadora',text:'La transmissió activa l’impulsor lateral. La llançadora travessa la calada i deixa una passada de trama.',focus:['llancadora','transmissio']},
-      {fins:.50,nom:'Atapeir la trama',text:'La biela transforma el gir en moviment del batà. La pinta porta el fil nou contra la tela.',focus:['pinta','eix']},
-      {fins:1,nom:'Repetir a l’altre costat',text:'S’inverteixen els lliços i la llançadora torna. El mecanisme repeteix la seqüència; la persona vigila, reposa el fil i resol les incidències.',focus:['llancadora','tela']}
+      {fins:.15,nom:'Obrir la calada',text:'La roda del molí fa girar els eixos. Dues lleves mouen els pedals: aquí no hi ha cap peu que els premi.',focus:['transmissio','llicos']},
+      {fins:.30,nom:'Disparar la llançadora',text:'Una lleva en espiral ha anat tibant un moll. Quan el deixa anar, el moll estira el cordill i el tac llança la llançadora.',focus:['molls','llancadora']},
+      {fins:.50,nom:'Atapeir la trama',text:'La manovella empeny i estira el batà, que pivota des de baix. La pinta porta el fil nou contra la tela.',focus:['eix','pinta']},
+      {fins:1,nom:'Repetir i avançar sol',text:'El moll de l’altre costat torna la llançadora. L’eix lateral fa avançar l’ordit i enrotlla la tela sense aturar la màquina.',focus:['avanc','ordit','tela']}
     ],
     parts:{
-      transmissio:{nom:'Transmissió motriu',text:'La corretja i els engranatges porten energia exterior al teler. El model no pressuposa que tots els primers telers funcionessin amb vapor.'},
-      eix:{nom:'Eix i lleves',text:'L’eix sincronitza el mecanisme. Les lleves converteixen el gir en moviments alternatius que accionen els lliços.'},
-      llicos:{nom:'Lliços',text:'Separar els fils de l’ordit obre la calada per a la llançadora.'},
-      llancadora:{nom:'Llançadora i impulsors',text:'La barqueta porta el fil de trama. Els impulsors la llancen mecànicament d’una caixa a l’altra.'},
-      pinta:{nom:'Pinta, batà i biela',text:'La biela mou el batà; la pinta atapeeix cada passada de trama.'},
-      ordit:{nom:'Ordit',text:'Els fils llargs, tensats, que s’entrecreuen amb la trama.'},
-      tela:{nom:'Tela',text:'La successió de passades entrecreuades forma el teixit.'},
-      bastidor:{nom:'Bastidor',text:'Subjecta i alinea els elements del teler.'}
+      transmissio:{nom:'Roda del molí',text:'Porta la força de fora. A la fàbrica de Cartwright, a Doncaster, primer la feia un toro i, cap al 1788 o 1789, una màquina de vapor.'},
+      eix:{nom:'Eix, lleves i manovella',text:'L’eix principal fa mitja volta per passada i porta les lleves. El cigonyal en fa una de sencera i mou el batà.'},
+      molls:{nom:'Molls',text:'Les lleves en espiral els carreguen a poc a poc i els deixen anar de cop. Substitueixen l’estrebada del teixidor.'},
+      llicos:{nom:'Lliços',text:'Pengen d’un corró. Dues lleves els fan pujar i baixar per obrir la calada.'},
+      llancadora:{nom:'Llançadora i caixes',text:'La barqueta porta la trama d’una caixa a l’altra. Un tac de cuir la impulsa quan es dispara el moll.'},
+      pinta:{nom:'Pinta i batà',text:'El batà pivota des de baix, no penja de dalt com el de Kay. La pinta atapeeix cada passada.'},
+      ordit:{nom:'Bobines i ordit',text:'Els fils surten directament d’un plafó de bobines. Uns raspalls hi posen cola perquè no es trenquin.'},
+      avanc:{nom:'Avanç automàtic',text:'Un eix lateral amb un vis sens fi a cada punta fa girar els corrons: deixa anar ordit i recull tela alhora.'},
+      tela:{nom:'Tela',text:'Passa pel corró de davant i cau plegada en un calaix.'},
+      bastidor:{nom:'Bastidor',text:'Llarg i estret, de fusta, amb quatre muntants de cap arrodonit. No té seient ni lloc per al teixidor.'}
     },
-    clau:'La innovació és coordinar mecànicament el cicle de teixit. La seva difusió va necessitar dècades de millores.',
-    batx:{titol:'1785 és la primera patent',text:'El primer prototip tenia l’ordit vertical. Aquí es representa el principi horitzontal de les millores de 1787–1790, amb dimensions i transmissions simplificades. Els primers telers eren poc fiables i l’expansió va ser gradual. Mecanitzar no eliminava la necessitat de treballadors ni millorava automàticament les seves condicions.',font:'https://www.fadedpage.com/books/20180140/html.php',fontNom:'J. M. Strickland (1843) · descripció i gravat de 1790'},
-    real:{img:'img/real-cartwright-1790.jpg',titol:'Part del teler de Cartwright de 1790',museu:'Gravat publicat a la memòria de J. M. Strickland (1843)',lic:'Obra de domini públic · digitalització de Faded Page'}
+    clau:'Kay va accelerar un gest del teixidor. Cartwright va substituir tots els gestos per un mecanisme mogut per una força exterior.',
+    batx:{titol:'Una idea de 1785 que va trigar dècades a triomfar',text:'El prototip patentat el 1785 tenia l’ordit vertical i, segons el mateix Cartwright, calien dos homes forts per moure’l una estona. El model d’aquí és el posterior, d’ordit horitzontal: segueix el gravat de Barlow i la manovella de la patent de 1790. Hi hem simplificat els fils i el tren de rodes, i no hi surten els mecanismes que aturaven la màquina si es trencava un fil. Els primers telers s’havien d’aturar sovint per encolar l’ordit. Barlow calcula que van caldre vint anys per demostrar cap avantatge sobre el teler manual.',font:'https://archive.org/details/historyprinciple00barluoft/page/236',fontNom:'A. Barlow (1878), The History and Principles of Weaving, p. 234–239'},
+    real:{img:'img/real-cartwright-barlow-1878.jpg',titol:'Teler de Cartwright amb el plafó de bobines (fig. 259)',museu:'A. Barlow, The History and Principles of Weaving, 1878',lic:'Obra de domini públic · digitalització d’Internet Archive'}
   };
 })();

@@ -175,3 +175,13 @@ S’amplia el repte amb una pregunta de comparació amb Kay i una de selecció d
 - **Arxiu abans del canvi:** `versions/2026-11-14-cartwright-i-cursa-abans-redisseny/` conserva `textil.html`, tots els scripts `js/textil*.js`, `js/nucli.js`, `js/materials.js`, `js/reals.js`, `css/estil.css` i els guions d'`assets/`.
 - **Eliminació de la pestanya 7 («La cursa»):** retirada de `js/textil.js`; l'apartat del cotó passa a 6 escenes centrades en les màquines (més el Repte final) i s'ajusta `assets/verifica_visual.py` (`total == 6`).
 - **Teler mecànic de Cartwright (`js/textil-dibuix.js`):** nova disposició neta sense muntants centrals davant els fils, amb balancí superior dels lliços, lleves d'excentricitat pronunciada amb rodet seguidor, impulsor lateral articulat, engranatge reductor `Relació 2:1`, biela en pla inferior lliure, tela progressiva i vista frontal ampliada amb dents de pinta, braços impulsors mecànics i indicadors de fase sincronitzats.
+
+## Kay i Cartwright, dues màquines diferents (2026-12-23)
+
+- **Motiu:** Felip detecta que la llançadora volant i el teler mecànic s'assemblaven massa. Tenia raó: els models compartien 22 de 43 peces, la mateixa càmera i la mateixa lupa. Còpia anterior a `versions/2026-12-23-telers-abans-diferenciar/`.
+- **Criteri:** Kay (1733) és un **accessori** per al teler manual; Cartwright (patent de 1785) és una **màquina nova**, 52 anys posterior. No els tornis a fer amb el mateix bastidor ni des del mateix punt de vista.
+- **Cartwright:** model 3D refet a partir de la fig. 259 d'A. Barlow (1878) i de la patent de 1790 recollida per Strickland (1843): bastidor llarg i estret, plafó de bobines, raspalls d'encolar, batà que pivota des de baix, eix lateral amb vis sens fi, lleves en espiral que disparen els molls i roda del molí. Escena de fàbrica, amb una persona que només vigila.
+- **Kay:** teixidor assegut al banc, amb els peus als pedals, una mà al mànec i l'altra al batà; cordill continu del taco al mànec.
+- **Simplificacions:** mides estimades, menys fils, tren de rodes deduït i sense els mecanismes d'aturada per trencament. El prototip de 1785, d'ordit vertical, només s'explica al text.
+- **Fitxers:** `assets/blender/cartwright_3d.py`, `llancadora_3d.py`, `mecanica_comu.py` (lleves, vis sens fi, engranatges i cinemàtica inversa) i `cartwright_lamines.py` (base de les làmines).
+- **Lupa:** la de Cartwright ensenya la lleva, el moll i el tret; `verifica-cinematica.cjs` comprova que el moll es dispara amb la calada oberta.

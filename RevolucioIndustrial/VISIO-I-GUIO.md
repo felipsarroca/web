@@ -262,3 +262,9 @@ Verificat a 1366 × 768, 1920 × 1080, 125 % i mòbil, i amb `verifica_visual.py
 - **Optimització GLB:** tots els 18 models GLB queden comprimits (99–258 KB cadascun) amb `python assets/optimitza_models.py`.
 - **Moviment del cotó amb seqüències 3D reals i lupa macro (`js/textil-dibuix.js`, `img/moviment/*.webp`):** les cinc màquines mecanitzades (`llancadora`, `jenny`, `water`, `mula`, `cartwright`) mostren seqüències de 28 fotogrames WebP renderitzades amb Cycles + halos interactius sobre cada peça (classe `.tx3`) i una lupa macro sincronitzada; es conserva l'esquema previ a `versions/2026-11-14-textil-2d`.
 - **Verificació:** `python assets/verifica_visual.py` passa amb sortida neta (`scene_viewports: 140`, `visor3d_checks: 15`, `errors: []`).
+
+## 22. Kay i Cartwright, dues màquines diferents (23-12-2026)
+
+- La llançadora volant (1733) es mostra com un **accessori** del teler manual: teixidor assegut, peus als pedals i mà al cordill.
+- El teler de Cartwright (patent de 1785, model horitzontal posterior) es mostra com una **màquina nova**: bastidor del gravat de Barlow (1878, fig. 259), força exterior, lleves, molls i avanç automàtic, dins una fàbrica i amb una persona que només vigila.
+- Làmines, seqüència de «Moviment», lupa, model 3D i textos comparteixen la mateixa forma. Detalls, fonts i simplificacions a `REDISSENY.md`.
