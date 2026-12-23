@@ -189,3 +189,4 @@ S’amplia el repte amb una pregunta de comparació amb Kay i una de selecció d
 ### Videoteca del tèxtil · 23-12-2026
 
 Redisseny de videoteca/index.html, estil.css i app.js. Els enllaços de navegació i les escenes de dades.js apunten a GitHub Pages. Conservats els 69 vídeos, les 30 webs i els enllaços per màquina. Versió anterior a versions/2026-12-23-videoteca-abans-redisseny/. Verificats el visor, els filtres, les fitxes, els desats i la disposició de 320 a 1920 px en Chromium.
+- **Integració al cotó (23-12-2026).** Enllaços a GitHub Pages des de la navegació del capítol i des de les sis escenes. Cartwright correspon a #teler. Verificats els accessos en sis mides de pantalla i el canvi al repte.

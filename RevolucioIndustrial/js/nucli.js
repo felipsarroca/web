@@ -185,6 +185,16 @@
   RI.peu = peu; RI.marca = marca; RI.eines = eines; RI.activaEines = activaEines; RI.ajusta = ajusta;
 
   /* ---------- pàgina de capítol ---------- */
+  function enllacVideoteca(escena) {
+    if (st.cap.id !== 'textil') return '';
+    const seccio = escena?.id === 'cartwright' ? 'teler' : escena?.id;
+    const url = 'https://felipsarroca.github.io/web/RevolucioIndustrial/videoteca/' + (seccio ? '#' + encodeURIComponent(seccio) : '');
+    const text = escena ? 'Vídeos reals' : 'Videoteca';
+    const titol = (escena ? 'Vídeos reals · ' + escena.nom : 'Videoteca del tèxtil') + ' (s’obre en una pestanya nova)';
+    return `<a class="enllac-video" href="${url}" target="_blank" rel="noopener" title="${esc(titol)}" aria-label="${esc(titol)}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg>${text}</a>`;
+  }
+
   function munta() {
     const id = document.body.dataset.capitol, meta = RI.CAPITOLS.find((c) => c.id === id), cap = st.cap, idx = RI.CAPITOLS.indexOf(meta);
     document.documentElement.style.setProperty('--cap', meta.color);
@@ -196,7 +206,7 @@
     </header>
     <div class="subcap">
       <div class="titol-cap"><span class="num">${idx + 1}</span><div><h1>${esc(cap.titol || meta.nom)}</h1><p>${esc(meta.pregunta)}</p></div></div>
-      <nav class="escenes" id="escenes" aria-label="Escenes del capítol">${cap.escenes.map((e, i) => `<button type="button" data-esc="${i}"><span class="pas">${i + 1}</span><span>${esc(e.nom)}</span>${e.any ? `<small>${esc(e.any)}</small>` : ''}</button>`).join('')}<button type="button" data-esc="repte" class="tab-repte"><span class="pas">?</span><span>Repte</span></button></nav>
+      <nav class="escenes" id="escenes" aria-label="Escenes del capítol">${cap.escenes.map((e, i) => `<button type="button" data-esc="${i}"><span class="pas">${i + 1}</span><span>${esc(e.nom)}</span>${e.any ? `<small>${esc(e.any)}</small>` : ''}</button>`).join('')}${enllacVideoteca()}<button type="button" data-esc="repte" class="tab-repte"><span class="pas">?</span><span>Repte</span></button></nav>
     </div>
     <main class="cos" id="cos"></main>
     ${peu()}`;
@@ -270,10 +280,11 @@
     const realHtml = e.laminaMuntada ? RI.laminaHTML(e,'muntada') : '';
     $('#cos').className = 'cos';
     const te3D = VISTES_3D[e.id];
+    const idTextil = cap.id === 'textil';
     $('#cos').innerHTML = `
     <section class="escenari" id="escenari">
       <div class="barra">
-        <div class="vistes" id="vistes">${e.laminaMuntada ? '<button type="button" data-capa="_real" aria-pressed="true">Màquina muntada</button><button type="button" data-capa="_exp" aria-pressed="false">Vista explotada</button><button type="button" data-capa="_mov" aria-pressed="false">Moviment</button>' : ''}${te3D ? '<button type="button" class="b-3d" id="b-3d" title="Obre el visor 3D interactiu">3D</button>' : ''}</div>
+        <div class="vistes" id="vistes">${e.laminaMuntada ? '<button type="button" data-capa="_real" aria-pressed="true">Màquina muntada</button><button type="button" data-capa="_exp" aria-pressed="false">Vista explotada</button><button type="button" data-capa="_mov" aria-pressed="false">Moviment</button>' : ''}${idTextil ? '<span class="altres-vistes">' : ''}${te3D ? '<button type="button" class="b-3d" id="b-3d" title="Obre el visor 3D interactiu">3D</button>' : ''}${enllacVideoteca(e)}${idTextil ? '</span>' : ''}</div>
         <div class="capes" id="capes">${e.parts ? '<button type="button" data-capa="_etq" aria-pressed="false" title="Canvia les etiquetes: del pas, totes o cap">Etiquetes</button>' : ''}<button type="button" data-zoom aria-pressed="false" hidden>Zoom ×1,8</button>${(e.capes || []).map(c=>`<button type="button" data-capa="${c.id}" aria-pressed="${!!c.on}">${esc(c.nom)}</button>`).join('')}<button type="button" class="b-amplia" id="b-amplia" aria-pressed="false">Amplia</button></div>
       </div>
       ${e.innovacio ? `<div class="tx-compara"><span><small>Abans</small>${esc(e.innovacio.abans)}</span><b aria-hidden="true">→</b><span><small>Amb aquest invent</small>${esc(e.innovacio.ara)}</span></div>` : ''}
