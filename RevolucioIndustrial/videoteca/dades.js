@@ -8,7 +8,7 @@ window.VIDEOTECA_DADES = {
       nom: 'Roda de filar',
       titol: 'Filatura manual i roda de filar',
       color: '#7a5c38',
-      escenaUrl: '../textil.html#roda',
+      escenaUrl: 'https://felipsarroca.github.io/web/RevolucioIndustrial/textil.html#roda',
       escenaNom: 'Escena 1 · Roda de filar',
       subtitol: 'El punt de partida preindustrial: estirar les fibres a mà, torçar-les a la punta del fus (o amb aleta) i plegar el fil un per un.'
     },
@@ -18,7 +18,7 @@ window.VIDEOTECA_DADES = {
       nom: 'Llançadora volant',
       titol: 'Teler manual i llançadora volant de John Kay (1733)',
       color: '#b8432a',
-      escenaUrl: '../textil.html#llancadora',
+      escenaUrl: 'https://felipsarroca.github.io/web/RevolucioIndustrial/textil.html#llancadora',
       escenaNom: 'Escena 2 · Llançadora volant',
       subtitol: 'Caixes laterals, tacs impulsors i estrebada del cordill: un sol teixidor fa volar la barqueta per teles amples i provoca la «fam de fil».'
     },
@@ -28,7 +28,7 @@ window.VIDEOTECA_DADES = {
       nom: 'Spinning Jenny',
       titol: 'La Spinning Jenny de Hargreaves (1764) i la Berguedana',
       color: '#9e5a1e',
-      escenaUrl: '../textil.html#jenny',
+      escenaUrl: 'https://felipsarroca.github.io/web/RevolucioIndustrial/textil.html#jenny',
       escenaNom: 'Escena 3 · Spinning Jenny',
       subtitol: 'Multiplicar el gest manual: una barra-pinça corredissa estira vuit o més metxes alhora mentre una roda comuna fa girar tots els fusos.'
     },
@@ -38,7 +38,7 @@ window.VIDEOTECA_DADES = {
       nom: 'Water Frame',
       titol: 'La Water Frame d’Arkwright (1769) i la contínua de filar',
       color: '#2b6e99',
-      escenaUrl: '../textil.html#water',
+      escenaUrl: 'https://felipsarroca.github.io/web/RevolucioIndustrial/textil.html#water',
       escenaNom: 'Escena 4 · Water Frame',
       subtitol: 'Parells de corrons que giren cada vegada més de pressa per estirar la metxa i aletes que torcen i enrotllen fil fort d’ordit amb força hidràulica.'
     },
@@ -48,7 +48,7 @@ window.VIDEOTECA_DADES = {
       nom: 'Mula i selfactina',
       titol: 'La mula de Crompton (1779) i la selfactina',
       color: '#356b5c',
-      escenaUrl: '../textil.html#mula',
+      escenaUrl: 'https://felipsarroca.github.io/web/RevolucioIndustrial/textil.html#mula',
       escenaNom: 'Escena 5 · Mula de Crompton',
       subtitol: 'La síntesi entre corrons d’estiratge i carro mòbil amb desenes o centenars de fusos: fil alhora fi i resistent en cicle intermitent.'
     },
@@ -58,7 +58,7 @@ window.VIDEOTECA_DADES = {
       nom: 'Teler mecànic',
       titol: 'El teler mecànic de Cartwright (1785–1790), garrot i Jacquard',
       color: '#6b4c7b',
-      escenaUrl: '../textil.html#cartwright',
+      escenaUrl: 'https://felipsarroca.github.io/web/RevolucioIndustrial/textil.html#cartwright',
       escenaNom: 'Escena 6 · Teler de Cartwright',
       subtitol: 'Un eix motriu i un sistema de lleves sincronitzen automàticament l’obertura de la calada, el tret de la llançadora i la batuda de la pinta.'
     },
@@ -68,7 +68,7 @@ window.VIDEOTECA_DADES = {
       nom: 'Fàbrica i energia',
       titol: 'Preparació del cotó, energia motriu i sistema fabril',
       color: '#4e7d34',
-      escenaUrl: '../fabrica.html',
+      escenaUrl: 'https://felipsarroca.github.io/web/RevolucioIndustrial/fabrica.html',
       escenaNom: 'Capítol 4 · La fàbrica',
       subtitol: 'Desmotadora, cardatge mecànic, rodes hidràuliques, turbines, màquines de vapor i embarrats que mouen naus senceres.'
     }

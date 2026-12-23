@@ -185,3 +185,7 @@ S’amplia el repte amb una pregunta de comparació amb Kay i una de selecció d
 - **Simplificacions:** mides estimades, menys fils, tren de rodes deduït i sense els mecanismes d'aturada per trencament. El prototip de 1785, d'ordit vertical, només s'explica al text.
 - **Fitxers:** `assets/blender/cartwright_3d.py`, `llancadora_3d.py`, `mecanica_comu.py` (lleves, vis sens fi, engranatges i cinemàtica inversa) i `cartwright_lamines.py` (base de les làmines).
 - **Lupa:** la de Cartwright ensenya la lleva, el moll i el tret; `verifica-cinematica.cjs` comprova que el moll es dispara amb la calada oberta.
+
+### Videoteca del tèxtil · 23-12-2026
+
+Redisseny de videoteca/index.html, estil.css i app.js. Els enllaços de navegació i les escenes de dades.js apunten a GitHub Pages. Conservats els 69 vídeos, les 30 webs i els enllaços per màquina. Versió anterior a versions/2026-12-23-videoteca-abans-redisseny/. Verificats el visor, els filtres, les fitxes, els desats i la disposició de 320 a 1920 px en Chromium.

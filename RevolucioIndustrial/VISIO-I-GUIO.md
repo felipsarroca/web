@@ -268,3 +268,5 @@ Verificat a 1366 × 768, 1920 × 1080, 125 % i mòbil, i amb `verifica_visual.py
 - La llançadora volant (1733) es mostra com un **accessori** del teler manual: teixidor assegut, peus als pedals i mà al cordill.
 - El teler de Cartwright (patent de 1785, model horitzontal posterior) es mostra com una **màquina nova**: bastidor del gravat de Barlow (1878, fig. 259), força exterior, lleves, molls i avanç automàtic, dins una fàbrica i amb una persona que només vigila.
 - Làmines, seqüència de «Moviment», lupa, model 3D i textos comparteixen la mateixa forma. Detalls, fonts i simplificacions a `REDISSENY.md`.
+
+- **Videoteca del tèxtil (23-12-2026).** Menú il·lustrat per màquina, cerca per paraules, filtres i desats locals. Les fitxes separen els fotogrames de YouTube de les recreacions del menú. El visor conserva la selecció en passar d’un vídeo al següent.
